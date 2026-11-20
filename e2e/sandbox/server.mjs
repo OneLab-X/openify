@@ -250,6 +250,9 @@ const STRIPE_JS = `(() => {
   };
 })();`;
 
+/** Outgoing-webhook receiver for the Phase 6 suite: can be taken down to simulate an outage. */
+const hooks = { up: true, received: [] };
+
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://sandbox");
   try {
@@ -257,6 +260,16 @@ createServer(async (req, res) => {
     if (url.pathname === "/health") return send(res, 200, { ok: true });
     if (url.pathname === "/_events") return send(res, 200, url.searchParams.get("provider") ? events.filter((e) => e.provider === url.searchParams.get("provider")) : events);
     if (url.pathname === "/_orders") return send(res, 200, { razorpay: [...rzp.orders.values()].map(({ keyId: _k, ...o }) => o), stripe: [...stripe.intents.values()].map(intentView) });
+    if (url.pathname === "/hooks/state" && req.method === "POST") {
+      hooks.up = JSON.parse(body || "{}").up !== false;
+      return send(res, 200, { up: hooks.up });
+    }
+    if (url.pathname === "/hooks/received") return send(res, 200, hooks.received);
+    if (url.pathname === "/hooks" && req.method === "POST") {
+      if (!hooks.up) return send(res, 503, { error: "receiver down" });
+      hooks.received.push({ topic: req.headers["x-shopkit-topic"], eventId: req.headers["x-shopkit-event-id"], replay: req.headers["x-shopkit-replay"] === "true", signature: req.headers["x-shopkit-signature"], body });
+      return send(res, 200, { ok: true });
+    }
     if (url.pathname.startsWith("/razorpay/")) return await razorpay(req, res, url, body);
     if (url.pathname.startsWith("/stripe/")) return await stripeApi(req, res, url, body);
     return send(res, 404, { error: "not found" });

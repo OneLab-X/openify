@@ -370,10 +370,109 @@ server-side purchase/refund events, one job per provider so a failing provider r
 API receives only a SHA-256 of the buyer email. New adapters: Umami, Matomo, PostHog, Meta Pixel.
 
 **D-060 · Deferred within Phase 5.**
-- A Content-Security-Policy with nonces on the storefront (SPEC §10): analytics snippets are inline scripts; the
-  nonce plumbing through Next and the providers is a Phase 6 hardening item.
+- ~~A Content-Security-Policy with nonces on the storefront~~ — done in Phase 6 (D-070).
 - Product reviews (AggregateRating stays empty until a review source exists); per-product Open Graph images
   generated with `next/og` (product photos are used instead).
 - Multiple installed themes / theme upload; section groups beyond header and footer; per-template alternates
   (`templateSuffix` is stored on pages but not yet selectable).
 - Self-hosted web fonts (D-054).
+
+## Phase 6 — platform and production hardening
+
+Dependencies approved for this phase: OpenTelemetry (`@opentelemetry/api`, `sdk-node`, `exporter-trace-otlp-http`,
+instrumentations for http, pg, ioredis, undici), VitePress (docs site), and the CI/infra tools listed in
+docs/RELEASING.md and the workflows (Docker build/push actions, Trivy, setup-helm + kind, setup-k6; PgBouncer,
+Prometheus and Grafana images; PostgreSQL 17 client in the api/worker images). Not approved, so hand-rolled:
+Prometheus metrics (no prom-client), the PLS order source (a `mongoexport` file instead of the MongoDB driver),
+releases (tag-driven workflow and a hand-kept CHANGELOG instead of changesets).
+
+**D-061 · Versioned Admin API.** `/api/admin/v1/*` is rewritten (Fastify `rewriteUrl`) onto the existing admin
+routes, so v1 and the admin UI share handlers and the SDK keeps its unversioned paths. API keys are accepted
+**only** on the versioned path; the unversioned path stays session-only for the admin app. The public OpenAPI
+document (`/api/docs`, `/api/openapi.json`) is a transform of the full spec showing v1 admin paths plus the
+storefront API, with bearer security. When a breaking change is needed, v1 gets its own adapter route before the
+internal route changes.
+
+**D-062 · API keys.** `shpk_<8-char prefix>_<32-char secret>`; SHA-256 stored (192 bits of entropy make a slow
+hash unnecessary), prefix stored clear for display and for rate-limit bucketing before any DB lookup. Scopes are
+the RBAC permission strings minus `settings:api|apps|staff|security`; effective scopes = key scopes ∩ the creator's
+current permissions, and a key stops working when its creator is disabled. Audit rows record the creator as actor
+id and the key id in metadata (`actorType = api_key`), so FK columns like `created_by` keep pointing at staff.
+Per-key limit `rateLimitPerMinute` (default 120); per-IP limit now configurable (`RATE_LIMIT_PER_IP`, default 600).
+
+**D-063 · Outgoing webhooks.** Outbox events with a topic get a `webhooks-out` fan-out job that inserts one
+`webhook_deliveries` row per subscription (unique per subscription+event) with a payload snapshot, then one delivery
+job each. Signature `X-Shopkit-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "t.body")>` (timestamped to stop
+replays by third parties); receivers dedupe on `X-Shopkit-Event-Id`, which manual replays keep. 12 attempts with
+exponential backoff from 10 s (~5.7 h); after 5 deliveries in a row exhaust their retries the subscription is
+disabled and staff are emailed (`platform-alert` template). Secrets are envelope-encrypted like provider secrets
+and included in `keys:rotate`/`keys:verify`. `customer.created` events were added at every customer insert (upsert
+`xmax = 0`), for the `customers/create` topic.
+
+**D-064 · Apps run in-process.** An app is a folder in `SHOPKIT_APPS_DIR` (default `<data>/apps`, one package
+each, `pnpm shopkit apps:add`), loaded by api and worker at boot. `package.json#shopkit` is the manifest; the entry
+default-exports `(sdk) => AppDefinition`, receiving zod and helpers from Shopkit so packages need no dependencies
+of their own. Permissions = Admin API scopes + `provides:*` capabilities, approved all-or-nothing by an owner
+(`settings:apps`, not in the Admin role). Install creates an API key (in-process calls go through `app.inject`
+in the api and HTTP to `API_INTERNAL_URL` in the worker), an app secret (HS256 session tokens for admin pages,
+5 min), and `app://<id>` webhook subscriptions delivered to in-process handlers through the normal delivery
+pipeline. Provider registrations follow install state (registry `unregister`), re-synced every 30 s in other
+replicas. This is **not a sandbox** (documented in SECURITY.md); out-of-process apps can use external admin page URLs
+with the same session tokens and the public API/webhooks. Storefront sections are server-rendered HTML sanitised
+with DOMPurify and placed through a theme `app-section` section (a compiled storefront can't load React code at
+runtime).
+
+**D-065 · Importers.** Shopify via the Admin REST API (2024-10, Link-header pagination, 429 back-off) and
+WooCommerce via its product export CSV, both as `jobs_log` jobs. Products reuse the Phase 2 CSV import path (match
+by handle); collections, customers, orders and pages are matched through a generic `import_refs` table
+(source, kind, external id → internal id), which also backs the PLS migration. Past orders are inserted as-is by
+`importHistoricalOrder` (no emails, inventory, outbox or webhooks; tagged `imported:<source>`; lines linked to
+variants by SKU; `name` kept, `number` left null). Smart collections import as manual collections with their
+current members. The access token is sealed in the job row and nulled when the job ends.
+
+**D-066 · Markets groundwork.** Manual rates per display currency (`markets.config`); conversion happens in the
+storefront data layer for catalog reads only. Translations live in `translations` (locale, resource type, id,
+field) and overlay storefront product/collection/page responses when `?locale=` is given, plus theme strings
+(`ctx.t(key, fallback)`). Locale and currency are cookies set by `/market`; no locale-prefixed routes or hreflang
+yet.
+
+**D-067 · Backups.** `pg_dump --format=custom` (needs PostgreSQL 17 client tools: PGDG packages in the images) +
+`manifest.json` + copies of local-disk media, written under `backups/<id>/` in the active storage provider. A data
+fingerprint (md5 of every row per table, excluding the `backups` table itself) is stored in the manifest and
+re-checked after `backup:restore` (pg_restore `--clean --single-transaction`). Scheduled by a repeatable worker
+check against `backups.config` (interval, retention); the CLI's `backup:create` runs synchronously and bypasses the
+queue. Restore drill (`scripts/restore-drill.sh`) runs in CI after e2e.
+
+**D-068 · Observability.** Request ids (`X-Request-Id` honoured if sane, else UUID) in logs and responses.
+OpenTelemetry SDK loaded with `node --import ./dist/telemetry.js`, active only with `OTEL_EXPORTER_OTLP_ENDPOINT`;
+`@opentelemetry/instrumentation-fastify` is deprecated (its successor `@fastify/otel` was not approved), so HTTP
+server spans come from the http instrumentation and are renamed to the Fastify route. Trace context crosses the
+outbox in `payload._trace` and is copied onto every job. Probes `/healthz`, `/readyz` on api (:4000) and worker
+(:4100); Prometheus text metrics hand-rolled in `packages/core/src/metrics.ts`. Payment webhook lag = order created
+→ webhook applied.
+
+**D-069 · Scaling.** Optional `DATABASE_REPLICA_URL` → `deps.readDb`, used only by the storefront catalog routes
+(`readDeps`), never by carts/checkout/admin. PgBouncer in transaction mode is a compose profile (Shopkit uses only
+transaction-scoped advisory locks; migrations connect directly). k6 targets in docs/SCALING.md enforced as
+thresholds in CI.
+
+**D-070 · Security headers.** Storefront and admin generate a nonce per request in Next `proxy.ts`; CSP
+`script-src 'self' 'nonce-…' 'strict-dynamic'` (payment widgets and analytics loaded by our code are trusted
+transitively; inline analytics snippets are created with the nonce). `style-src` keeps `'unsafe-inline'` (theme
+CSS variables in style attributes); images, `connect-src` and frames allow `https:` because merchants configure
+arbitrary analytics, CDN and payment origins. Admin root layout is now dynamic so every page gets the nonce. App
+pages/routes get their own restrictive CSP. CSRF was already in place (admin `X-CSRF-Token`, storefront
+`X-Shopkit-Client`); Trivy and `pnpm audit` run in CI.
+
+**D-071 · Release.** Tag `vX.Y.Z` → multi-arch images to `ghcr.io/<owner>/<repo>/<service>` with semver tags,
+Helm chart packaged and attached, release notes cut from CHANGELOG. Helm chart `deploy/helm/shopkit` bundles
+single-node Postgres/Redis StatefulSets (no subchart dependencies) for small installs; migrations run in the api
+init container. Docs site: VitePress over `docs/`, published to GitHub Pages.
+
+**D-072 · Deferred within Phase 6.**
+- App sandboxing (worker threads/isolates) and installing apps from npm through the admin (packages are added to
+  the apps folder by the operator).
+- Storefront React components from apps (sections are sanitised HTML).
+- Per-market prices, locale routing and hreflang, automatic exchange-rate feeds.
+- Compose-managed Postgres streaming replica (the replica URL is supported; provisioning it is left to the host).
+- A tracing backend in the observability profile (any OTLP collector works).
