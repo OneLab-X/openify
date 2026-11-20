@@ -94,8 +94,8 @@ describe("credentials", () => {
     const d = { ...deps, keyring: ring };
     await upsertCredential(d, ACTOR, rzp(), { config: { keyId: "rzp_test_a" }, secrets: { keySecret: SECRET } });
     await expect(rotateKeys(d, 3)).rejects.toThrow(/not loaded/);
-    expect(await rotateKeys(d, 2)).toEqual({ credentials: 1, totp: 0 });
-    expect(await rotateKeys(d, 2)).toEqual({ credentials: 0, totp: 0 });
+    expect(await rotateKeys(d, 2)).toEqual({ credentials: 1, totp: 0, other: 0 });
+    expect(await rotateKeys(d, 2)).toEqual({ credentials: 0, totp: 0, other: 0 });
     const [row] = await deps.db.select().from(providerCredentials);
     expect(row!.keyVersion).toBe(2);
     expect(row!.rotatedAt).not.toBeNull();
