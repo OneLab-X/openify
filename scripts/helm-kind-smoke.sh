@@ -10,6 +10,9 @@ CLUSTER="${KIND_CLUSTER:-shopkit}"
 REG="ghcr.io/onelab-x/openify"
 TAG="kind"
 RELEASE="shop"
+for tool in docker kind helm kubectl curl openssl; do
+  command -v "$tool" >/dev/null || { echo "✗ $tool is required" >&2; exit 1; }
+done
 
 if [ -z "${SKIP_BUILD:-}" ]; then
   for svc in api worker admin storefront; do
