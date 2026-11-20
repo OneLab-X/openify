@@ -17,6 +17,7 @@ export async function emitOpenApi(): Promise<string> {
     SESSION_SECRET: "x".repeat(32),
     SHOPKIT_DATA_DIR: "./data",
     TRUST_PROXY: true,
+    OUTBOUND_ALLOW_PRIVATE_URLS: false,
   };
   const { createDefaultRegistry } = await import("@shopkit/providers");
   const deps = { registry: createDefaultRegistry(), redis: { defineCommand() {} } } as unknown as AppDeps;

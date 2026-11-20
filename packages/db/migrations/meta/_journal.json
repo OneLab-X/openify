@@ -50,6 +50,13 @@
       "when": 1795159636276,
       "tag": "0006_api_key_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795159887608,
+      "tag": "0007_webhooks",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,13 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true"),
+  /** Test stacks only: outgoing webhooks and app callbacks may target private addresses. */
+  OUTBOUND_ALLOW_PRIVATE_URLS: z
+    .string()
+    .default("false")
+    .transform((v) => v === "true"),
+  /** First retry delay for outgoing webhook deliveries (doubles each attempt). */
+  WEBHOOK_BACKOFF_MS: z.coerce.number().int().min(1).default(10_000),
   IMAGE_CONCURRENCY: z.coerce.number().int().min(1).default(2),
   /** How often the abandoned-checkout scan runs; the reminder delay itself is a store setting. */
   ABANDONED_SCAN_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),

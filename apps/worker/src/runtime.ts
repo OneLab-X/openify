@@ -15,6 +15,10 @@ import {
   pruneAnalyticsEvents,
   sendServerAnalyticsEvent,
   runJob,
+  deliverWebhook,
+  fanOutWebhooks,
+  WEBHOOK_ATTEMPTS,
+  WEBHOOK_BACKOFF_MS,
   type CoreDeps,
   type Logger,
   type OutboxEvent,
@@ -34,6 +38,9 @@ export const JOB_OPTIONS: JobsOptions = {
   removeOnComplete: { age: 7 * 24 * 3600, count: 5_000 },
   removeOnFail: false,
 };
+
+/** Outgoing webhook deliveries retry longer, so a receiver outage of a few hours loses nothing. */
+export const webhookJobOptions = (backoffMs = WEBHOOK_BACKOFF_MS): JobsOptions => ({ ...JOB_OPTIONS, attempts: WEBHOOK_ATTEMPTS, backoff: { type: "exponential", delay: backoffMs } });
 
 export interface WorkerRuntime {
   deps: CoreDeps;
@@ -58,6 +65,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
     registry: createDefaultRegistry(),
     runtime: { publicUrl: config.PUBLIC_URL, dataDir: resolve(config.SHOPKIT_DATA_DIR), signingSecret: config.SESSION_SECRET },
     logger,
+    allowPrivateUrls: config.OUTBOUND_ALLOW_PRIVATE_URLS,
     ...(config.MEILISEARCH_URL ? { search: meiliSearch(db.db, { url: config.MEILISEARCH_URL, apiKey: config.MEILISEARCH_API_KEY }) } : {}),
   };
 
@@ -66,7 +74,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
   const queue = (name: QueueName) => {
     let q = queues.get(name);
     if (!q) {
-      q = new Queue(name, { connection: queueConn, prefix: "sk", defaultJobOptions: JOB_OPTIONS });
+      q = new Queue(name, { connection: queueConn, prefix: "sk", defaultJobOptions: name === "webhooks-out" ? webhookJobOptions(config.WEBHOOK_BACKOFF_MS) : JOB_OPTIONS });
       queues.set(name, q);
     }
     return q;
@@ -81,6 +89,18 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
   }
 
   const processors: Partial<Record<QueueName, (job: Job) => Promise<unknown>>> = {
+    // Outgoing webhooks (SPEC §10): fan-out creates delivery rows, each delivery is its own job.
+    "webhooks-out": async (job) => {
+      if (job.name === "fanout") {
+        const d = job.data as { eventId: string; storeId: string; type: string; payload: Record<string, unknown>; createdAt: string };
+        const ids = await fanOutWebhooks(deps, { id: d.eventId, storeId: d.storeId, type: d.type, payload: d.payload, attempts: 0, createdAt: new Date(d.createdAt) });
+        for (const id of ids) await queue("webhooks-out").add("deliver", { deliveryId: id }, { jobId: `delivery-${id}` });
+        return { deliveries: ids.length };
+      }
+      const { deliveryId } = job.data as { deliveryId: string };
+      const finalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      return deliverWebhook(deps, deliveryId, { finalAttempt });
+    },
     email: async (job) => {
       const result = await deliverEmail(deps, emailJob.parse(job.data));
       logger.info({ jobId: job.id, status: result.status, reason: result.reason }, "email job");

@@ -1,11 +1,15 @@
 import { beginSetup, launchStore, saveOwnerStep, saveStorageStep, saveStoreStep } from "@shopkit/core";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { verifyWebhookSignature } from "@shopkit/core";
+import { outboxEvents } from "@shopkit/db";
 import type { LightMyRequestResponse } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Jar, makeHarness, STRONG, type Harness } from "./harness.js";
 
 let h: Harness;
 beforeAll(async () => {
-  h = await makeHarness();
+  h = await makeHarness({ OUTBOUND_ALLOW_PRIVATE_URLS: "true" });
 });
 afterAll(() => h.close());
 
@@ -91,5 +95,48 @@ describe("Admin API keys and /api/admin/v1", () => {
     expect(paths.some((p) => p.startsWith("/api/storefront/"))).toBe(true);
     expect(paths.some((p) => p.startsWith("/api/setup") || p.startsWith("/api/admin/auth") || p === "/api/admin/products")).toBe(false);
     expect(doc.components.securitySchemes.apiKey).toBeTruthy();
+  });
+
+  it("manages webhook subscriptions: secret shown once, signed test ping, replay through the outbox", async () => {
+    const admin = await signIn(h);
+    const pings: { body: string; sig: string }[] = [];
+    const server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (c: Buffer) => (body += c.toString()));
+      req.on("end", () => {
+        pings.push({ body, sig: String(req.headers["x-shopkit-signature"]) });
+        res.writeHead(204).end();
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/in`;
+    try {
+      expect((await admin("POST", "/api/admin/webhooks", { url, topics: ["nope/never"] })).statusCode).toBe(422);
+      const created = await admin("POST", "/api/admin/webhooks", { url, topics: ["orders/paid", "products/create"] });
+      expect(created.statusCode).toBe(200);
+      const { webhook, secret } = created.json<{ webhook: { id: string }; secret: string }>();
+      expect(secret).toMatch(/^whsec_/);
+      const list = await admin("GET", "/api/admin/webhooks");
+      expect(list.json<{ topics: string[] }>().topics).toContain("customers/create");
+      expect(list.body).not.toContain(secret);
+
+      const test = await admin("POST", `/api/admin/webhooks/${webhook.id}/test`);
+      expect(test.json()).toMatchObject({ ok: true, status: 204 });
+      expect(verifyWebhookSignature(secret, pings[0]!.body, pings[0]!.sig)).toBe(true);
+
+      const rotated = (await admin("POST", `/api/admin/webhooks/${webhook.id}/rotate-secret`)).json<{ secret: string }>().secret;
+      expect(rotated).not.toBe(secret);
+
+      // Creating a product records a webhook-routed outbox event; replay of a missing delivery is a 404.
+      await admin("POST", "/api/admin/products", { title: "Kurta", status: "active", variants: [{ options: [], price: 100 }] });
+      const types = (await h.deps.db.select({ type: outboxEvents.type }).from(outboxEvents)).map((e) => e.type);
+      expect(types).toContain("product.created");
+      expect((await admin("POST", "/api/admin/webhook-deliveries/0190a3c4-0000-7000-8000-000000000000/replay")).statusCode).toBe(404);
+      expect((await admin("GET", `/api/admin/webhook-deliveries?subscriptionId=${webhook.id}`)).json()).toMatchObject({ items: [], nextCursor: null });
+
+      expect((await admin("DELETE", `/api/admin/webhooks/${webhook.id}`)).statusCode).toBe(200);
+    } finally {
+      server.close();
+    }
   });
 });

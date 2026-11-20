@@ -21,6 +21,11 @@ const envSchema = z.object({
    */
   PAYMENT_SANDBOX_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
   PAYMENT_SANDBOX_PUBLIC_URL: z.preprocess((v) => (v === "" ? undefined : v), z.url().optional()),
+  /** Test stacks only: outgoing webhooks and app URLs may target private addresses (SSRF guard off). */
+  OUTBOUND_ALLOW_PRIVATE_URLS: z
+    .string()
+    .default("false")
+    .transform((v) => v === "true"),
   TRUST_PROXY: z
     .string()
     .default("true")

@@ -21,7 +21,7 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function makeHarness(): Promise<Harness> {
+export async function makeHarness(extraEnv: Record<string, string> = {}): Promise<Harness> {
   const env = {
     DATABASE_URL: inject("databaseUrl"),
     REDIS_URL: inject("redisUrl"),
@@ -30,6 +30,7 @@ export async function makeHarness(): Promise<Harness> {
     SHOPKIT_MASTER_KEY: randomBytes(32).toString("base64"),
     SHOPKIT_DATA_DIR: await mkdtemp(join(tmpdir(), "shopkit-api-")),
     LOG_LEVEL: "silent",
+    ...extraEnv,
   };
   const config = loadConfig(env);
   const deps = buildDeps(config, silent, env);

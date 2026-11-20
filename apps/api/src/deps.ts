@@ -28,6 +28,7 @@ export function buildDeps(config: Config, logger: Logger, env: Record<string, st
         : {}),
     },
     logger,
+    allowPrivateUrls: config.OUTBOUND_ALLOW_PRIVATE_URLS,
     ...(config.MEILISEARCH_URL ? { search: meiliSearch(handle.db, { url: config.MEILISEARCH_URL, apiKey: config.MEILISEARCH_API_KEY }) } : {}),
     async close() {
       redis.disconnect();

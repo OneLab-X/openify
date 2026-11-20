@@ -1,4 +1,22 @@
-import { API_KEY_SCOPES, apiKeyInput, createApiKey, listApiKeys, revokeApiKey } from "@shopkit/core";
+import {
+  API_KEY_SCOPES,
+  apiKeyInput,
+  createApiKey,
+  createWebhook,
+  deleteWebhook,
+  deliveryQuery,
+  listApiKeys,
+  listDeliveries,
+  listWebhooks,
+  replayDelivery,
+  replayFailedDeliveries,
+  revokeApiKey,
+  rotateWebhookSecret,
+  testWebhook,
+  updateWebhook,
+  WEBHOOK_TOPICS,
+  webhookInput,
+} from "@shopkit/core";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppDeps } from "../deps.js";
@@ -24,6 +42,42 @@ const apiKeyView = z
   })
   .meta({ id: "ApiKey" });
 
+const webhookView = z
+  .object({
+    id: z.uuid(),
+    url: z.string(),
+    topics: z.array(z.string()),
+    description: z.string().nullable(),
+    enabled: z.boolean(),
+    disabledAt: z.date().nullable(),
+    disabledReason: z.string().nullable(),
+    consecutiveFailures: z.number().int(),
+    appInstallationId: z.uuid().nullable(),
+    createdAt: z.date(),
+    updatedAt: z.date(),
+  })
+  .meta({ id: "WebhookSubscription" });
+
+const deliveryView = z
+  .object({
+    id: z.uuid(),
+    subscriptionId: z.uuid(),
+    eventId: z.uuid(),
+    topic: z.string(),
+    payload: z.record(z.string(), z.unknown()),
+    status: z.enum(["pending", "success", "failed"]),
+    attempts: z.number().int(),
+    responseStatus: z.number().int().nullable(),
+    responseBody: z.string().nullable(),
+    error: z.string().nullable(),
+    durationMs: z.number().int().nullable(),
+    lastAttemptAt: z.date().nullable(),
+    deliveredAt: z.date().nullable(),
+    replayOf: z.uuid().nullable(),
+    createdAt: z.date(),
+  })
+  .meta({ id: "WebhookDelivery" });
+
 /** Phase 6 platform settings: API keys, outgoing webhooks, apps, backups, importers. */
 export const platformRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app, { deps }) => {
   app.get(
@@ -48,5 +102,78 @@ export const platformRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (a
       await revokeApiKey(deps, actorOf(req), req.staff!.storeId, req.params.id);
       return { ok: true as const };
     },
+  );
+
+  // ── Outgoing webhooks ──────────────────────────────────────────────────────
+  app.get(
+    "/webhooks",
+    {
+      onRequest: requireStaff(deps, "settings:api"),
+      schema: { tags, operationId: "listWebhooks", response: { 200: z.object({ webhooks: z.array(webhookView), topics: z.array(z.string()) }) } },
+    },
+    async (req) => ({ webhooks: await listWebhooks(deps, req.staff!.storeId), topics: [...WEBHOOK_TOPICS] }),
+  );
+
+  app.post(
+    "/webhooks",
+    {
+      onRequest: requireStaff(deps, "settings:api"),
+      schema: { tags, operationId: "createWebhook", body: webhookInput, response: { 200: z.object({ webhook: webhookView, secret: z.string() }), ...errorResponses } },
+    },
+    (req) => createWebhook(deps, actorOf(req), req.staff!.storeId, req.body),
+  );
+
+  app.put(
+    "/webhooks/:id",
+    {
+      onRequest: requireStaff(deps, "settings:api"),
+      schema: { tags, operationId: "updateWebhook", params: idParams, body: webhookInput, response: { 200: webhookView, ...errorResponses } },
+    },
+    (req) => updateWebhook(deps, actorOf(req), req.staff!.storeId, req.params.id, req.body),
+  );
+
+  app.delete(
+    "/webhooks/:id",
+    { onRequest: requireStaff(deps, "settings:api"), schema: { tags, operationId: "deleteWebhook", params: idParams, response: { 200: okBody, ...errorResponses } } },
+    async (req) => {
+      await deleteWebhook(deps, actorOf(req), req.staff!.storeId, req.params.id);
+      return { ok: true as const };
+    },
+  );
+
+  app.post(
+    "/webhooks/:id/rotate-secret",
+    { onRequest: requireStaff(deps, "settings:api"), schema: { tags, operationId: "rotateWebhookSecret", params: idParams, response: { 200: z.object({ secret: z.string() }), ...errorResponses } } },
+    (req) => rotateWebhookSecret(deps, actorOf(req), req.staff!.storeId, req.params.id),
+  );
+
+  app.post(
+    "/webhooks/:id/test",
+    {
+      onRequest: requireStaff(deps, "settings:api"),
+      schema: { tags, operationId: "testWebhook", params: idParams, response: { 200: z.object({ ok: z.boolean(), status: z.number().int().nullable(), error: z.string().optional() }), ...errorResponses } },
+    },
+    (req) => testWebhook(deps, req.staff!.storeId, req.params.id),
+  );
+
+  app.post(
+    "/webhooks/:id/replay-failed",
+    { onRequest: requireStaff(deps, "settings:api"), schema: { tags, operationId: "replayFailedWebhooks", params: idParams, response: { 200: z.object({ replayed: z.number().int() }), ...errorResponses } } },
+    (req) => replayFailedDeliveries(deps, actorOf(req), req.staff!.storeId, req.params.id),
+  );
+
+  app.get(
+    "/webhook-deliveries",
+    {
+      onRequest: requireStaff(deps, "settings:api"),
+      schema: { tags, operationId: "listWebhookDeliveries", querystring: deliveryQuery, response: { 200: z.object({ items: z.array(deliveryView), nextCursor: z.uuid().nullable() }) } },
+    },
+    (req) => listDeliveries(deps, req.staff!.storeId, req.query),
+  );
+
+  app.post(
+    "/webhook-deliveries/:id/replay",
+    { onRequest: requireStaff(deps, "settings:api"), schema: { tags, operationId: "replayWebhookDelivery", params: idParams, response: { 200: z.object({ deliveryId: z.uuid() }), ...errorResponses } } },
+    (req) => replayDelivery(deps, actorOf(req), req.staff!.storeId, req.params.id),
   );
 };

@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bytea, createdAt, pk, updatedAt } from "./columns.js";
 import { stores } from "./stores.js";
+import type { StoredSecret } from "./staff.js";
 
 export const providerKind = pgEnum("provider_kind", ["payment", "storage", "email", "analytics", "shipping"]);
 export const providerMode = pgEnum("provider_mode", ["test", "live"]);
@@ -142,3 +143,64 @@ export interface JobError {
   ref?: string;
   message: string;
 }
+
+/** Outgoing webhooks (SPEC §10, §13): one subscription per URL, signed with its own HMAC secret. */
+export const webhookSubscriptions = pgTable(
+  "webhook_subscriptions",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    url: text().notNull(),
+    topics: text().array().notNull(),
+    /** Envelope-encrypted signing secret (StoredSecret JSON). */
+    secret: jsonb().$type<StoredSecret>().notNull(),
+    description: text(),
+    enabled: boolean().notNull().default(true),
+    disabledAt: timestamp({ withTimezone: true }),
+    disabledReason: text(),
+    /** Deliveries that exhausted their retries in a row; reset on any success. */
+    consecutiveFailures: integer().notNull().default(0),
+    /** Set when an installed app owns this subscription (removed on uninstall). */
+    appInstallationId: uuid(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("webhook_subscriptions_store_idx").on(t.storeId)],
+);
+
+export const webhookDeliveryStatus = pgEnum("webhook_delivery_status", ["pending", "success", "failed"]);
+
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    subscriptionId: uuid()
+      .notNull()
+      .references(() => webhookSubscriptions.id, { onDelete: "cascade" }),
+    /** Outbox event that produced it: receivers dedupe on this (X-Shopkit-Event-Id). */
+    eventId: uuid().notNull(),
+    topic: text().notNull(),
+    payload: jsonb().$type<Record<string, unknown>>().notNull(),
+    status: webhookDeliveryStatus().notNull().default("pending"),
+    attempts: integer().notNull().default(0),
+    responseStatus: integer(),
+    responseBody: text(),
+    error: text(),
+    durationMs: integer(),
+    lastAttemptAt: timestamp({ withTimezone: true }),
+    deliveredAt: timestamp({ withTimezone: true }),
+    /** Manual replays are new rows pointing at the original. */
+    replayOf: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("webhook_deliveries_event_uq").on(t.subscriptionId, t.eventId).where(sql`${t.replayOf} is null`),
+    index("webhook_deliveries_store_idx").on(t.storeId, t.createdAt.desc()),
+    index("webhook_deliveries_sub_idx").on(t.subscriptionId, t.createdAt.desc()),
+  ],
+);

@@ -30,6 +30,14 @@ export const OUTBOX_EVENT_TYPES = [
   "theme.published",
   "content.updated",
   "redirect.updated",
+  "customer.created",
+  "webhook.replay_requested",
+  "webhook.disabled",
+  "app.installed",
+  "app.uninstalled",
+  "backup.requested",
+  "backup.failed",
+  "import.finished",
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

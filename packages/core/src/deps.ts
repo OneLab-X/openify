@@ -20,6 +20,8 @@ export interface CoreDeps {
   logger: Logger;
   /** External storefront search engine (Meilisearch); Postgres full-text is used when absent. */
   search?: SearchEngine;
+  /** Test stacks only: lets outgoing webhooks and app URLs reach private addresses (SSRF guard off). */
+  allowPrivateUrls?: boolean;
   now?: () => Date;
 }
 
