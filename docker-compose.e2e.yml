@@ -32,8 +32,20 @@ services:
     environment:
       PAYMENT_SANDBOX_URL: http://payments-sandbox:4200
       PAYMENT_SANDBOX_PUBLIC_URL: ${PUBLIC_URL}/__sandbox
+      # The example third-party app (examples/apps/demo-pay) is offered in Admin → Apps.
+      SHOPKIT_APPS_DIR: /apps
+      OUTBOUND_ALLOW_PRIVATE_URLS: "true"
+    volumes:
+      - ./examples/apps:/apps:ro
     depends_on:
       payments-sandbox: { condition: service_healthy }
+
+  worker:
+    environment:
+      SHOPKIT_APPS_DIR: /apps
+      OUTBOUND_ALLOW_PRIVATE_URLS: "true"
+    volumes:
+      - ./examples/apps:/apps:ro
 
   caddy:
     volumes:

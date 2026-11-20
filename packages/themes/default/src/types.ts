@@ -38,6 +38,8 @@ export interface ThemeData {
   product(handle: string): Promise<ThemeProduct | null>;
   menu(handle: string): Promise<ThemeMenuItem[]>;
   policies(): Promise<{ title: string; url: string }[]>;
+  /** Sanitised HTML of an installed app's section (`app-id/section-type`), or null. */
+  appSection?(ref: string, settings: Record<string, unknown>): Promise<string | null>;
 }
 
 export interface ThemeContext {

@@ -1,5 +1,16 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, isNull, lt, sql, uuidv7, webhookDeliveries, webhookSubscriptions, type Executor } from "@shopkit/db";
+import {
+  and,
+  desc,
+  eq,
+  isNull,
+  lt,
+  sql,
+  uuidv7,
+  webhookDeliveries,
+  webhookSubscriptions,
+  type Executor,
+} from "@shopkit/db";
 import { z } from "zod";
 import { writeAudit } from "../audit.js";
 import { getCollectionAdmin } from "../catalog/collections.js";
@@ -99,7 +110,12 @@ export function signWebhook(secret: string, body: string, timestamp: number): st
 }
 
 /** Receiver-side check (documented for integrators; used by the app SDK and tests). */
-export function verifyWebhookSignature(secret: string, body: string, header: string, opts: { toleranceSeconds?: number; now?: number } = {}): boolean {
+export function verifyWebhookSignature(
+  secret: string,
+  body: string,
+  header: string,
+  opts: { toleranceSeconds?: number; now?: number } = {},
+): boolean {
   const parts = Object.fromEntries(header.split(",").map((p) => p.split("=", 2) as [string, string]));
   const t = Number(parts.t);
   if (!Number.isFinite(t) || !parts.v1) return false;
@@ -110,18 +126,33 @@ export function verifyWebhookSignature(secret: string, body: string, header: str
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+const APP_URL = /^app:\/\/([a-z0-9-]+)$/;
+
 async function assertUrl(deps: CoreDeps, url: string) {
+  if (APP_URL.test(url))
+    throw new AppError("validation_failed", "app:// URLs are reserved for installed apps");
   const u = await assertPublicUrl(url, deps.allowPrivateUrls ?? false);
-  if (u.protocol !== "https:" && !deps.allowPrivateUrls) throw new AppError("validation_failed", "Webhook URLs must use https");
+  if (u.protocol !== "https:" && !deps.allowPrivateUrls)
+    throw new AppError("validation_failed", "Webhook URLs must use https");
 }
 
-export async function listWebhooks(deps: Pick<CoreDeps, "db">, storeId: string): Promise<WebhookSubscriptionView[]> {
-  const rows = await deps.db.select().from(webhookSubscriptions).where(eq(webhookSubscriptions.storeId, storeId)).orderBy(desc(webhookSubscriptions.createdAt));
+export async function listWebhooks(
+  deps: Pick<CoreDeps, "db">,
+  storeId: string,
+): Promise<WebhookSubscriptionView[]> {
+  const rows = await deps.db
+    .select()
+    .from(webhookSubscriptions)
+    .where(eq(webhookSubscriptions.storeId, storeId))
+    .orderBy(desc(webhookSubscriptions.createdAt));
   return rows.map(subView);
 }
 
 async function getSub(db: Executor, storeId: string, id: string): Promise<SubRow> {
-  const [row] = await db.select().from(webhookSubscriptions).where(and(eq(webhookSubscriptions.storeId, storeId), eq(webhookSubscriptions.id, id)));
+  const [row] = await db
+    .select()
+    .from(webhookSubscriptions)
+    .where(and(eq(webhookSubscriptions.storeId, storeId), eq(webhookSubscriptions.id, id)));
   if (!row) throw new AppError("not_found", "Webhook not found");
   return row;
 }
@@ -135,7 +166,7 @@ export async function createWebhook(
   opts: { appInstallationId?: string; db?: Executor } = {},
 ): Promise<{ webhook: WebhookSubscriptionView; secret: string }> {
   const d = webhookInput.parse(input);
-  await assertUrl(deps, d.url);
+  if (!(opts.appInstallationId && APP_URL.test(d.url))) await assertUrl(deps, d.url);
   const id = uuidv7();
   const secret = `whsec_${randomBytes(32).toString("base64url")}`;
   const db = opts.db ?? deps.db;
@@ -152,15 +183,29 @@ export async function createWebhook(
       appInstallationId: opts.appInstallationId ?? null,
     })
     .returning();
-  await writeAudit(db, actor, { storeId, action: "webhook.created", resourceType: "webhook", resourceId: id, metadata: { url: d.url, topics: d.topics } });
+  await writeAudit(db, actor, {
+    storeId,
+    action: "webhook.created",
+    resourceType: "webhook",
+    resourceId: id,
+    metadata: { url: d.url, topics: d.topics },
+  });
   return { webhook: subView(row!), secret };
 }
 
 /** Edits a subscription. Re-enabling clears the failure counter. */
-export async function updateWebhook(deps: CoreDeps, actor: Actor, storeId: string, id: string, input: WebhookInput): Promise<WebhookSubscriptionView> {
+export async function updateWebhook(
+  deps: CoreDeps,
+  actor: Actor,
+  storeId: string,
+  id: string,
+  input: WebhookInput,
+): Promise<WebhookSubscriptionView> {
   const d = webhookInput.parse(input);
   const current = await getSub(deps.db, storeId, id);
   if (d.url !== current.url) await assertUrl(deps, d.url);
+  if (current.appInstallationId && d.url !== current.url)
+    throw new AppError("conflict", "This webhook belongs to an app");
   const reenable = d.enabled && !current.enabled;
   const [row] = await deps.db
     .update(webhookSubscriptions)
@@ -170,26 +215,57 @@ export async function updateWebhook(deps: CoreDeps, actor: Actor, storeId: strin
       description: d.description ?? null,
       enabled: d.enabled,
       ...(reenable ? { disabledAt: null, disabledReason: null, consecutiveFailures: 0 } : {}),
-      ...(!d.enabled && current.enabled ? { disabledAt: now(deps), disabledReason: "Disabled by staff" } : {}),
+      ...(!d.enabled && current.enabled
+        ? { disabledAt: now(deps), disabledReason: "Disabled by staff" }
+        : {}),
     })
     .where(eq(webhookSubscriptions.id, id))
     .returning();
-  await writeAudit(deps.db, actor, { storeId, action: "webhook.updated", resourceType: "webhook", resourceId: id, metadata: { url: d.url, topics: d.topics, enabled: d.enabled } });
+  await writeAudit(deps.db, actor, {
+    storeId,
+    action: "webhook.updated",
+    resourceType: "webhook",
+    resourceId: id,
+    metadata: { url: d.url, topics: d.topics, enabled: d.enabled },
+  });
   return subView(row!);
 }
 
-export async function rotateWebhookSecret(deps: CoreDeps, actor: Actor, storeId: string, id: string): Promise<{ secret: string }> {
+export async function rotateWebhookSecret(
+  deps: CoreDeps,
+  actor: Actor,
+  storeId: string,
+  id: string,
+): Promise<{ secret: string }> {
   await getSub(deps.db, storeId, id);
   const secret = `whsec_${randomBytes(32).toString("base64url")}`;
-  await deps.db.update(webhookSubscriptions).set({ secret: sealJson({ secret }, secretAad(storeId, id), deps.keyring) }).where(eq(webhookSubscriptions.id, id));
-  await writeAudit(deps.db, actor, { storeId, action: "webhook.secret_rotated", resourceType: "webhook", resourceId: id });
+  await deps.db
+    .update(webhookSubscriptions)
+    .set({ secret: sealJson({ secret }, secretAad(storeId, id), deps.keyring) })
+    .where(eq(webhookSubscriptions.id, id));
+  await writeAudit(deps.db, actor, {
+    storeId,
+    action: "webhook.secret_rotated",
+    resourceType: "webhook",
+    resourceId: id,
+  });
   return { secret };
 }
 
-export async function deleteWebhook(deps: CoreDeps, actor: Actor, storeId: string, id: string): Promise<void> {
+export async function deleteWebhook(
+  deps: CoreDeps,
+  actor: Actor,
+  storeId: string,
+  id: string,
+): Promise<void> {
   await getSub(deps.db, storeId, id);
   await deps.db.delete(webhookSubscriptions).where(eq(webhookSubscriptions.id, id));
-  await writeAudit(deps.db, actor, { storeId, action: "webhook.deleted", resourceType: "webhook", resourceId: id });
+  await writeAudit(deps.db, actor, {
+    storeId,
+    action: "webhook.deleted",
+    resourceType: "webhook",
+    resourceId: id,
+  });
 }
 
 export const deliveryQuery = z.object({
@@ -200,7 +276,11 @@ export const deliveryQuery = z.object({
   cursor: z.uuid().optional(),
 });
 
-export async function listDeliveries(deps: Pick<CoreDeps, "db">, storeId: string, query: z.input<typeof deliveryQuery>) {
+export async function listDeliveries(
+  deps: Pick<CoreDeps, "db">,
+  storeId: string,
+  query: z.input<typeof deliveryQuery>,
+) {
   const q = deliveryQuery.parse(query);
   const conds = [eq(webhookDeliveries.storeId, storeId)];
   if (q.subscriptionId) conds.push(eq(webhookDeliveries.subscriptionId, q.subscriptionId));
@@ -218,7 +298,11 @@ export async function listDeliveries(deps: Pick<CoreDeps, "db">, storeId: string
 }
 
 /** The resource snapshot sent for a topic, taken when the event is fanned out (so replays resend it). */
-export async function buildWebhookPayload(deps: CoreDeps, event: OutboxEvent, topic: WebhookTopic): Promise<Record<string, unknown>> {
+export async function buildWebhookPayload(
+  deps: CoreDeps,
+  event: OutboxEvent,
+  topic: WebhookTopic,
+): Promise<Record<string, unknown>> {
   const p = event.payload;
   const base = { id: event.id, topic, createdAt: new Date(event.createdAt).toISOString() };
   const safe = async (load: () => Promise<unknown>) => {
@@ -236,19 +320,32 @@ export async function buildWebhookPayload(deps: CoreDeps, event: OutboxEvent, to
     case "orders/fulfilled":
       return { ...base, order: await safe(() => getOrderAdmin(deps, event.storeId, String(p.orderId))) };
     case "refunds/create":
-      return { ...base, refundId: p.refundId ?? null, order: await safe(() => getOrderAdmin(deps, event.storeId, String(p.orderId))) };
+      return {
+        ...base,
+        refundId: p.refundId ?? null,
+        order: await safe(() => getOrderAdmin(deps, event.storeId, String(p.orderId))),
+      };
     case "products/create":
     case "products/update":
-      return { ...base, product: await safe(() => getProductAdmin(deps, event.storeId, String(p.productId))) };
+      return {
+        ...base,
+        product: await safe(() => getProductAdmin(deps, event.storeId, String(p.productId))),
+      };
     case "products/delete":
       return { ...base, product: { id: p.productId, handle: p.handle ?? null } };
     case "collections/create":
     case "collections/update":
-      return { ...base, collection: await safe(() => getCollectionAdmin(deps, event.storeId, String(p.collectionId))) };
+      return {
+        ...base,
+        collection: await safe(() => getCollectionAdmin(deps, event.storeId, String(p.collectionId))),
+      };
     case "collections/delete":
       return { ...base, collection: { id: p.collectionId, handle: p.handle ?? null } };
     case "customers/create":
-      return { ...base, customer: await safe(() => getCustomerAdmin(deps.db, event.storeId, String(p.customerId))) };
+      return {
+        ...base,
+        customer: await safe(() => getCustomerAdmin(deps.db, event.storeId, String(p.customerId))),
+      };
     case "app/uninstalled":
       return { ...base, app: { id: p.appId ?? null, installationId: p.installationId ?? null } };
   }
@@ -265,19 +362,42 @@ export async function fanOutWebhooks(deps: CoreDeps, event: OutboxEvent): Promis
   const subs = await deps.db
     .select({ id: webhookSubscriptions.id, appInstallationId: webhookSubscriptions.appInstallationId })
     .from(webhookSubscriptions)
-    .where(and(eq(webhookSubscriptions.storeId, event.storeId), eq(webhookSubscriptions.enabled, true), sql`${topic} = any(${webhookSubscriptions.topics})`));
+    .where(
+      and(
+        eq(webhookSubscriptions.storeId, event.storeId),
+        eq(webhookSubscriptions.enabled, true),
+        sql`${topic} = any(${webhookSubscriptions.topics})`,
+      ),
+    );
   // app/uninstalled only goes to the app that was removed.
-  const targets = topic === "app/uninstalled" ? subs.filter((s) => s.appInstallationId === event.payload.installationId) : subs;
+  const targets =
+    topic === "app/uninstalled"
+      ? subs.filter((s) => s.appInstallationId === event.payload.installationId)
+      : subs;
   if (targets.length === 0) return [];
   const payload = await buildWebhookPayload(deps, event, topic);
   await deps.db
     .insert(webhookDeliveries)
-    .values(targets.map((s) => ({ storeId: event.storeId, subscriptionId: s.id, eventId: event.id, topic, payload })))
+    .values(
+      targets.map((s) => ({
+        storeId: event.storeId,
+        subscriptionId: s.id,
+        eventId: event.id,
+        topic,
+        payload,
+      })),
+    )
     .onConflictDoNothing();
   const pending = await deps.db
     .select({ id: webhookDeliveries.id })
     .from(webhookDeliveries)
-    .where(and(eq(webhookDeliveries.eventId, event.id), eq(webhookDeliveries.status, "pending"), isNull(webhookDeliveries.replayOf)));
+    .where(
+      and(
+        eq(webhookDeliveries.eventId, event.id),
+        eq(webhookDeliveries.status, "pending"),
+        isNull(webhookDeliveries.replayOf),
+      ),
+    );
   return pending.map((r) => r.id);
 }
 
@@ -296,11 +416,17 @@ export async function deliverWebhook(
   const [d] = await deps.db.select().from(webhookDeliveries).where(eq(webhookDeliveries.id, deliveryId));
   if (!d) return { status: "skipped", reason: "delivery not found" };
   if (d.status === "success") return { status: "skipped", reason: "already delivered" };
-  const [sub] = await deps.db.select().from(webhookSubscriptions).where(eq(webhookSubscriptions.id, d.subscriptionId));
+  const [sub] = await deps.db
+    .select()
+    .from(webhookSubscriptions)
+    .where(eq(webhookSubscriptions.id, d.subscriptionId));
   if (!sub) return { status: "skipped", reason: "subscription removed" };
   // A disabled subscription keeps its log; staff replay once the receiver is back.
   if (!sub.enabled && !d.replayOf) {
-    await deps.db.update(webhookDeliveries).set({ status: "failed", error: "Subscription disabled" }).where(eq(webhookDeliveries.id, d.id));
+    await deps.db
+      .update(webhookDeliveries)
+      .set({ status: "failed", error: "Subscription disabled" })
+      .where(eq(webhookDeliveries.id, d.id));
     return { status: "skipped", reason: "subscription disabled" };
   }
 
@@ -312,27 +438,35 @@ export async function deliverWebhook(
   let responseStatus: number | null = null;
   let responseBody: string | null = null;
   let error: string | null = null;
+  const appKey = APP_URL.exec(sub.url)?.[1];
   try {
-    await assertUrl(deps, sub.url);
-    const res = await (opts.fetchImpl ?? fetch)(sub.url, {
-      method: "POST",
-      redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: {
-        "content-type": "application/json",
-        "user-agent": "Shopkit-Webhooks/1",
-        "x-shopkit-topic": d.topic,
-        "x-shopkit-event-id": d.eventId,
-        "x-shopkit-delivery-id": d.id,
-        "x-shopkit-store-id": d.storeId,
-        "x-shopkit-signature": signWebhook(secret, body, ts),
-        ...(d.replayOf ? { "x-shopkit-replay": "true" } : {}),
-      },
-      body,
-    });
-    responseStatus = res.status;
-    responseBody = (await res.text().catch(() => "")).slice(0, 2000);
-    if (res.status < 200 || res.status >= 300) error = `Receiver answered ${res.status}`;
+    if (appKey) {
+      // In-process app handler: same retries, log and replay as HTTP receivers.
+      if (!deps.apps) throw new Error("Apps are not loaded in this process");
+      await deps.apps.dispatchWebhook(deps, sub.storeId, appKey, d.topic, d.payload);
+      responseStatus = 200;
+    } else {
+      await assertUrl(deps, sub.url);
+      const res = await (opts.fetchImpl ?? fetch)(sub.url, {
+        method: "POST",
+        redirect: "manual",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: {
+          "content-type": "application/json",
+          "user-agent": "Shopkit-Webhooks/1",
+          "x-shopkit-topic": d.topic,
+          "x-shopkit-event-id": d.eventId,
+          "x-shopkit-delivery-id": d.id,
+          "x-shopkit-store-id": d.storeId,
+          "x-shopkit-signature": signWebhook(secret, body, ts),
+          ...(d.replayOf ? { "x-shopkit-replay": "true" } : {}),
+        },
+        body,
+      });
+      responseStatus = res.status;
+      responseBody = (await res.text().catch(() => "")).slice(0, 2000);
+      if (res.status < 200 || res.status >= 300) error = `Receiver answered ${res.status}`;
+    }
   } catch (err) {
     error = (err instanceof Error ? err.message : String(err)).slice(0, 500);
   }
@@ -342,9 +476,21 @@ export async function deliverWebhook(
     await deps.db.transaction(async (tx) => {
       await tx
         .update(webhookDeliveries)
-        .set({ status: "success", attempts: sql`${webhookDeliveries.attempts} + 1`, responseStatus, responseBody, error: null, durationMs, lastAttemptAt: at, deliveredAt: at })
+        .set({
+          status: "success",
+          attempts: sql`${webhookDeliveries.attempts} + 1`,
+          responseStatus,
+          responseBody,
+          error: null,
+          durationMs,
+          lastAttemptAt: at,
+          deliveredAt: at,
+        })
         .where(eq(webhookDeliveries.id, d.id));
-      await tx.update(webhookSubscriptions).set({ consecutiveFailures: 0 }).where(eq(webhookSubscriptions.id, sub.id));
+      await tx
+        .update(webhookSubscriptions)
+        .set({ consecutiveFailures: 0 })
+        .where(eq(webhookSubscriptions.id, sub.id));
     });
     return { status: "success", responseStatus: responseStatus! };
   }
@@ -352,21 +498,50 @@ export async function deliverWebhook(
   await deps.db.transaction(async (tx) => {
     await tx
       .update(webhookDeliveries)
-      .set({ status: opts.finalAttempt ? "failed" : "pending", attempts: sql`${webhookDeliveries.attempts} + 1`, responseStatus, responseBody, error, durationMs, lastAttemptAt: at })
+      .set({
+        status: opts.finalAttempt ? "failed" : "pending",
+        attempts: sql`${webhookDeliveries.attempts} + 1`,
+        responseStatus,
+        responseBody,
+        error,
+        durationMs,
+        lastAttemptAt: at,
+      })
       .where(eq(webhookDeliveries.id, d.id));
     if (opts.finalAttempt && !d.replayOf) {
       const [s] = await tx
         .update(webhookSubscriptions)
         .set({ consecutiveFailures: sql`${webhookSubscriptions.consecutiveFailures} + 1` })
         .where(eq(webhookSubscriptions.id, sub.id))
-        .returning({ failures: webhookSubscriptions.consecutiveFailures, enabled: webhookSubscriptions.enabled });
+        .returning({
+          failures: webhookSubscriptions.consecutiveFailures,
+          enabled: webhookSubscriptions.enabled,
+        });
       if (s && s.enabled && s.failures >= WEBHOOK_DISABLE_AFTER) {
         await tx
           .update(webhookSubscriptions)
-          .set({ enabled: false, disabledAt: at, disabledReason: `${s.failures} deliveries in a row failed after every retry` })
+          .set({
+            enabled: false,
+            disabledAt: at,
+            disabledReason: `${s.failures} deliveries in a row failed after every retry`,
+          })
           .where(eq(webhookSubscriptions.id, sub.id));
-        await writeAudit(tx, { type: "system" }, { storeId: sub.storeId, action: "webhook.auto_disabled", resourceType: "webhook", resourceId: sub.id, metadata: { url: sub.url, failures: s.failures } });
-        await enqueueEvent(tx, { storeId: sub.storeId, type: "webhook.disabled", payload: { subscriptionId: sub.id, url: sub.url, failures: s.failures } });
+        await writeAudit(
+          tx,
+          { type: "system" },
+          {
+            storeId: sub.storeId,
+            action: "webhook.auto_disabled",
+            resourceType: "webhook",
+            resourceId: sub.id,
+            metadata: { url: sub.url, failures: s.failures },
+          },
+        );
+        await enqueueEvent(tx, {
+          storeId: sub.storeId,
+          type: "webhook.disabled",
+          payload: { subscriptionId: sub.id, url: sub.url, failures: s.failures },
+        });
       }
     }
   });
@@ -377,25 +552,59 @@ export async function deliverWebhook(
  * Manual replay: a new delivery with the original payload and event id (receivers that dedupe on
  * X-Shopkit-Event-Id stay idempotent), queued through the outbox.
  */
-export async function replayDelivery(deps: CoreDeps, actor: Actor, storeId: string, deliveryId: string): Promise<{ deliveryId: string }> {
+export async function replayDelivery(
+  deps: CoreDeps,
+  actor: Actor,
+  storeId: string,
+  deliveryId: string,
+): Promise<{ deliveryId: string }> {
   return deps.db.transaction(async (tx) => {
-    const [orig] = await tx.select().from(webhookDeliveries).where(and(eq(webhookDeliveries.storeId, storeId), eq(webhookDeliveries.id, deliveryId)));
+    const [orig] = await tx
+      .select()
+      .from(webhookDeliveries)
+      .where(and(eq(webhookDeliveries.storeId, storeId), eq(webhookDeliveries.id, deliveryId)));
     if (!orig) throw new AppError("not_found", "Delivery not found");
     const [row] = await tx
       .insert(webhookDeliveries)
-      .values({ storeId, subscriptionId: orig.subscriptionId, eventId: orig.eventId, topic: orig.topic, payload: orig.payload, replayOf: orig.replayOf ?? orig.id })
+      .values({
+        storeId,
+        subscriptionId: orig.subscriptionId,
+        eventId: orig.eventId,
+        topic: orig.topic,
+        payload: orig.payload,
+        replayOf: orig.replayOf ?? orig.id,
+      })
       .returning({ id: webhookDeliveries.id });
-    await enqueueEvent(tx, { storeId, type: "webhook.replay_requested", payload: { deliveryIds: [row!.id] } });
-    await writeAudit(tx, actor, { storeId, action: "webhook.replayed", resourceType: "webhook_delivery", resourceId: orig.id });
+    await enqueueEvent(tx, {
+      storeId,
+      type: "webhook.replay_requested",
+      payload: { deliveryIds: [row!.id] },
+    });
+    await writeAudit(tx, actor, {
+      storeId,
+      action: "webhook.replayed",
+      resourceType: "webhook_delivery",
+      resourceId: orig.id,
+    });
     return { deliveryId: row!.id };
   });
 }
 
 /** Replays every failed delivery of a subscription (after an outage) that has no successful replay yet. */
-export async function replayFailedDeliveries(deps: CoreDeps, actor: Actor, storeId: string, subscriptionId: string): Promise<{ replayed: number }> {
+export async function replayFailedDeliveries(
+  deps: CoreDeps,
+  actor: Actor,
+  storeId: string,
+  subscriptionId: string,
+): Promise<{ replayed: number }> {
   await getSub(deps.db, storeId, subscriptionId);
   return deps.db.transaction(async (tx) => {
-    const failed = await tx.execute<{ id: string; event_id: string; topic: string; payload: Record<string, unknown> }>(sql`
+    const failed = await tx.execute<{
+      id: string;
+      event_id: string;
+      topic: string;
+      payload: Record<string, unknown>;
+    }>(sql`
       select d.id, d.event_id, d.topic, d.payload from ${webhookDeliveries} d
       where d.store_id = ${storeId} and d.subscription_id = ${subscriptionId} and d.status = 'failed' and d.replay_of is null
         and not exists (select 1 from ${webhookDeliveries} r where r.replay_of = d.id and r.status in ('success', 'pending'))
@@ -403,16 +612,40 @@ export async function replayFailedDeliveries(deps: CoreDeps, actor: Actor, store
     if (failed.rows.length === 0) return { replayed: 0 };
     const rows = await tx
       .insert(webhookDeliveries)
-      .values(failed.rows.map((f) => ({ storeId, subscriptionId, eventId: f.event_id, topic: f.topic, payload: f.payload, replayOf: f.id })))
+      .values(
+        failed.rows.map((f) => ({
+          storeId,
+          subscriptionId,
+          eventId: f.event_id,
+          topic: f.topic,
+          payload: f.payload,
+          replayOf: f.id,
+        })),
+      )
       .returning({ id: webhookDeliveries.id });
-    await enqueueEvent(tx, { storeId, type: "webhook.replay_requested", payload: { deliveryIds: rows.map((r) => r.id) } });
-    await writeAudit(tx, actor, { storeId, action: "webhook.replayed_failed", resourceType: "webhook", resourceId: subscriptionId, metadata: { count: rows.length } });
+    await enqueueEvent(tx, {
+      storeId,
+      type: "webhook.replay_requested",
+      payload: { deliveryIds: rows.map((r) => r.id) },
+    });
+    await writeAudit(tx, actor, {
+      storeId,
+      action: "webhook.replayed_failed",
+      resourceType: "webhook",
+      resourceId: subscriptionId,
+      metadata: { count: rows.length },
+    });
     return { replayed: rows.length };
   });
 }
 
 /** Sends a signed `webhook/test` ping straight away (synchronous, for the settings page). */
-export async function testWebhook(deps: CoreDeps, storeId: string, id: string, fetchImpl: typeof fetch = fetch) {
+export async function testWebhook(
+  deps: CoreDeps,
+  storeId: string,
+  id: string,
+  fetchImpl: typeof fetch = fetch,
+) {
   const sub = await getSub(deps.db, storeId, id);
   const { secret } = openJson<{ secret: string }>(sub.secret, secretAad(storeId, id), deps.keyring);
   const body = JSON.stringify({ id: uuidv7(), topic: "webhook/test", createdAt: now(deps).toISOString() });
@@ -422,7 +655,11 @@ export async function testWebhook(deps: CoreDeps, storeId: string, id: string, f
       method: "POST",
       redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { "content-type": "application/json", "x-shopkit-topic": "webhook/test", "x-shopkit-signature": signWebhook(secret, body, Math.floor(Date.now() / 1000)) },
+      headers: {
+        "content-type": "application/json",
+        "x-shopkit-topic": "webhook/test",
+        "x-shopkit-signature": signWebhook(secret, body, Math.floor(Date.now() / 1000)),
+      },
       body,
     });
     return { ok: res.ok, status: res.status };
@@ -430,5 +667,3 @@ export async function testWebhook(deps: CoreDeps, storeId: string, id: string, f
     return { ok: false, status: null, error: err instanceof Error ? err.message : String(err) };
   }
 }
-
-

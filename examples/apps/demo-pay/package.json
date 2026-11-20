@@ -1,0 +1,15 @@
+{
+  "name": "shopkit-app-demo-pay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "Example third-party Shopkit app: a test-mode redirect payment provider, an admin page, a storefront section and a webhook handler.",
+  "shopkit": {
+    "id": "demo-pay",
+    "name": "Demo Pay",
+    "description": "Test-only redirect payment provider with a recent-orders admin page.",
+    "author": "Shopkit examples",
+    "permissions": ["orders:read", "provides:payment", "provides:admin_pages", "provides:storefront_sections", "provides:webhooks"]
+  }
+}

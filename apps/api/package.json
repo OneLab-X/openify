@@ -19,6 +19,7 @@
     "@fastify/rate-limit": "11.2.2",
     "@fastify/swagger": "9.9.5",
     "@fastify/swagger-ui": "6.1.4",
+    "@shopkit/app-sdk": "workspace:*",
     "@shopkit/core": "workspace:*",
     "@shopkit/crypto": "workspace:*",
     "@shopkit/db": "workspace:*",

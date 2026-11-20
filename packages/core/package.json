@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@react-email/render": "2.2.0",
+    "@shopkit/app-sdk": "workspace:*",
     "@shopkit/crypto": "workspace:*",
     "@shopkit/db": "workspace:*",
     "@shopkit/providers": "workspace:*",

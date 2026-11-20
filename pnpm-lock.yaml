@@ -117,6 +117,9 @@ importers:
       '@fastify/swagger-ui':
         specifier: 6.1.4
         version: 6.1.4
+      '@shopkit/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
       '@shopkit/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -221,6 +224,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@shopkit/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
       '@shopkit/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -292,6 +298,28 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  packages/app-sdk:
+    dependencies:
+      '@shopkit/providers':
+        specifier: workspace:*
+        version: link:../providers
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@shopkit/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1)(msw@3.0.7(@types/node@22.20.5)(typescript@6.0.3)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/config:
     devDependencies:
       '@eslint/js':
@@ -309,6 +337,9 @@ importers:
       '@react-email/render':
         specifier: 2.2.0
         version: 2.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@shopkit/app-sdk':
+        specifier: workspace:*
+        version: link:../app-sdk
       '@shopkit/crypto':
         specifier: workspace:*
         version: link:../crypto

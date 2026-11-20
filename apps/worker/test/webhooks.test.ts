@@ -14,6 +14,8 @@ import {
   updateWebhook,
   verifyWebhookSignature,
   WEBHOOK_DISABLE_AFTER,
+  AppHost,
+  installApp,
 } from "@shopkit/core";
 import { eq, webhookSubscriptions } from "@shopkit/db";
 import { resetDatabase } from "@shopkit/db/testing";
@@ -151,4 +153,20 @@ describe("outgoing webhooks", () => {
     expect(new Set(replayed.map((r) => r.eventId))).toEqual(new Set(failed.map((f) => f.eventId)));
     expect(replayed.map((r) => (JSON.parse(r.body) as { product: { id: string } }).product.id).sort()).toEqual([...created].sort());
   }, 90_000);
+
+  it("delivers to an installed app's in-process handler with the same delivery log", async () => {
+    const seen: string[] = [];
+    const host = new AppHost(silent);
+    host.add({
+      source: "inline",
+      manifest: { id: "hook-app", name: "Hook app", version: "1.0.0", permissions: ["provides:webhooks"] },
+      definition: { webhooks: { "products/create": (payload) => void seen.push((payload.product as { title: string }).title) } },
+    });
+    rt.deps.apps = host;
+    await installApp(rt.deps, { type: "system", permissions: ["*"] }, storeId, "hook-app", ["provides:webhooks"]);
+    await createProduct(rt.deps, staff, storeId, { title: "Saree", status: "active", variants: [{ options: [], price: 100 }] });
+    await drain(async () => seen.includes("Saree"));
+    const appDeliveries = (await listDeliveries(rt.deps, storeId, { status: "success" })).items.filter((d) => d.topic === "products/create");
+    expect(appDeliveries.length).toBeGreaterThan(0);
+  });
 });

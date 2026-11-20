@@ -59,6 +59,16 @@ const data: ThemeData = {
     const { data: p } = await content(["content"]).GET("/api/storefront/policies");
     return p?.items ?? [];
   },
+  async appSection(ref, settings) {
+    const [app, type] = ref.split("/");
+    if (!app || !type) return null;
+    try {
+      const { data: s } = await content(["content"]).GET("/api/storefront/app-sections/{app}/{type}", { params: { path: { app, type }, query: { settings: JSON.stringify(settings) } } });
+      return s?.html ?? null;
+    } catch {
+      return null;
+    }
+  },
 };
 
 /** Everything a page needs to render the theme around its own content. */

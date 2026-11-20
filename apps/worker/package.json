@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@shopkit/app-sdk": "workspace:*",
     "@shopkit/core": "workspace:*",
     "@shopkit/crypto": "workspace:*",
     "@shopkit/db": "workspace:*",

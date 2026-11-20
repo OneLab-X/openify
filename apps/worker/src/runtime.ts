@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import {
   deleteStoredObjects,
   deliverEmail,
@@ -15,6 +15,7 @@ import {
   pruneAnalyticsEvents,
   sendServerAnalyticsEvent,
   runJob,
+  AppHost,
   deliverWebhook,
   fanOutWebhooks,
   WEBHOOK_ATTEMPTS,
@@ -46,6 +47,8 @@ export interface WorkerRuntime {
   deps: CoreDeps;
   queues: Map<QueueName, Queue>;
   workers: Worker[];
+  /** Loads app packages (handlers and providers of installed apps). */
+  loadApps(): Promise<void>;
   /** One dispatcher pass; returns how many events were published. */
   dispatchOnce(): Promise<number>;
   /** Registers repeatable jobs (abandoned-checkout scan + reservation sweep, analytics rollup). */
@@ -186,7 +189,30 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
     deps,
     queues,
     workers,
+    async loadApps() {
+      const host = await AppHost.fromDirectory(config.SHOPKIT_APPS_DIR ?? join(config.SHOPKIT_DATA_DIR, "apps"), logger);
+      host.setRequester(async (key, method, path, body) => {
+        const res = await fetch(`${config.API_INTERNAL_URL}/api/admin/v1${path}`, {
+          method,
+          headers: { authorization: `Bearer ${key}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        const text = await res.text();
+        let data: unknown = text;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        return { status: res.status, data };
+      });
+      deps.apps = host;
+      await host.sync(deps);
+    },
     async dispatchOnce() {
+      // Picks up apps installed or removed by the api (throttled).
+      await deps.apps?.sync(deps, { maxAgeMs: 30_000 }).catch(() => undefined);
       return (await dispatchOutbox(deps.db, publish)).dispatched;
     },
     async scheduleRecurring() {

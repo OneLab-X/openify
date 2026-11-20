@@ -7,6 +7,9 @@ const envSchema = z.object({
   PUBLIC_URL: z.url().transform((u) => u.replace(/\/$/, "")),
   SESSION_SECRET: z.string().min(32),
   SHOPKIT_DATA_DIR: z.string().default("./data"),
+  SHOPKIT_APPS_DIR: z.string().optional(),
+  /** Where app webhook handlers reach the Admin API (in compose: the api service). */
+  API_INTERNAL_URL: z.url().default("http://api:4000"),
   HEALTH_PORT: z.coerce.number().int().default(4100),
   OUTBOX_INTERVAL_MS: z.coerce.number().int().min(100).default(1000),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(5),

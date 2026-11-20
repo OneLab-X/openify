@@ -61,3 +61,4 @@ export * from "./content/analytics.js";
 export * from "./content/sitemap.js";
 export * from "./platform/api-keys.js";
 export * from "./platform/webhooks.js";
+export * from "./platform/apps.js";

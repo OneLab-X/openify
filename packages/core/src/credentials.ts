@@ -6,7 +6,7 @@ import {
   rewrapSecret,
   type EncryptedSecret,
 } from "@shopkit/crypto";
-import { and, eq, providerCredentials, staffUsers, isNotNull, type Executor } from "@shopkit/db";
+import { and, appInstallations, eq, providerCredentials, staffUsers, isNotNull, webhookSubscriptions, type Executor, type StoredSecret } from "@shopkit/db";
 import type { ProviderInstances, ProviderKind, ProviderMode, TestResult } from "@shopkit/providers";
 import { z } from "zod";
 import { writeAudit } from "./audit.js";
@@ -272,8 +272,24 @@ export async function loadProvider<K extends ProviderKind>(
   });
 }
 
-/** Re-wraps every DEK (credentials and staff TOTP secrets) under `toVersion`. */
-export async function rotateKeys(deps: CoreDeps, toVersion: number): Promise<{ credentials: number; totp: number }> {
+/**
+ * Sealed JSON columns added in Phase 6 (webhook signing secrets, app secrets and app API keys):
+ * each yields (label, id, value, aad, write-back) so rotation and verification cover them too.
+ */
+async function sealedColumns(tx: Executor) {
+  const out: { table: string; id: string; value: StoredSecret; aad: string; save: (v: StoredSecret) => Promise<unknown> }[] = [];
+  for (const w of await tx.select().from(webhookSubscriptions)) {
+    out.push({ table: "webhook_subscriptions.secret", id: w.id, value: w.secret, aad: `${w.storeId}|webhook|subscription|${w.id}`, save: (v) => tx.update(webhookSubscriptions).set({ secret: v }).where(eq(webhookSubscriptions.id, w.id)) });
+  }
+  for (const a of await tx.select().from(appInstallations)) {
+    out.push({ table: "app_installations.secret", id: a.id, value: a.secret, aad: `${a.storeId}|app|${a.appKey}|secret`, save: (v) => tx.update(appInstallations).set({ secret: v }).where(eq(appInstallations.id, a.id)) });
+    if (a.apiKey) out.push({ table: "app_installations.api_key", id: a.id, value: a.apiKey, aad: `${a.storeId}|app|${a.appKey}|api_key`, save: (v) => tx.update(appInstallations).set({ apiKey: v }).where(eq(appInstallations.id, a.id)) });
+  }
+  return out;
+}
+
+/** Re-wraps every DEK (credentials, staff TOTP secrets, webhook and app secrets) under `toVersion`. */
+export async function rotateKeys(deps: CoreDeps, toVersion: number): Promise<{ credentials: number; totp: number; other: number }> {
   if (!deps.keyring.keys.has(toVersion)) throw new AppError("bad_request", `Master key version ${toVersion} is not loaded`);
   return deps.db.transaction(async (tx) => {
     let credentials = 0;
@@ -295,8 +311,15 @@ export async function rotateKeys(deps: CoreDeps, toVersion: number): Promise<{ c
       await tx.update(staffUsers).set({ totpSecret: sealJson(value, aad, ring) }).where(eq(staffUsers.id, staff.id));
       totp++;
     }
+    let other = 0;
+    const ring = { current: toVersion, keys: deps.keyring.keys };
+    for (const col of await sealedColumns(tx)) {
+      if (col.value.keyVersion === toVersion) continue;
+      await col.save(sealJson(openJson<unknown>(col.value, col.aad, deps.keyring), col.aad, ring));
+      other++;
+    }
     clearSecretCache();
-    return { credentials, totp };
+    return { credentials, totp, other };
   });
 }
 
@@ -318,6 +341,14 @@ export async function verifyKeys(deps: CoreDeps): Promise<{ checked: number; fai
       openJson(staff.totpSecret!, totpAad(staff.storeId, staff.id), deps.keyring);
     } catch {
       failed.push({ table: "staff_users.totp_secret", id: staff.id, keyVersion: staff.totpSecret!.keyVersion });
+    }
+  }
+  for (const col of await sealedColumns(deps.db)) {
+    checked++;
+    try {
+      openJson(col.value, col.aad, deps.keyring);
+    } catch {
+      failed.push({ table: col.table, id: col.id, keyVersion: col.value.keyVersion });
     }
   }
   return { checked, failed };

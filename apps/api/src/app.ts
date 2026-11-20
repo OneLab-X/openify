@@ -13,6 +13,7 @@ import { registerErrorHandler } from "./plugins/errors.js";
 import { rewriteVersionedUrl } from "./plugins/auth.js";
 import { publicSpec } from "./public-spec.js";
 import { platformRoutes } from "./routes/platform.js";
+import { appAdminRoutes, appRuntimeRoutes, appStorefrontRoutes } from "./routes/apps.js";
 import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { catalogRoutes } from "./routes/catalog.js";
@@ -107,6 +108,27 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
   await app.register(storefrontCommerceRoutes, { prefix: "/api/storefront", deps, config });
   await app.register(webhookRoutes, { prefix: "/api/webhooks", deps });
   await app.register(platformRoutes, { prefix: "/api/admin", deps });
+  await app.register(appAdminRoutes, { prefix: "/api/admin", deps });
+  await app.register(appRuntimeRoutes, { prefix: "/api/apps", deps });
+  await app.register(appStorefrontRoutes, { prefix: "/api/storefront", deps });
+
+  if (deps.apps) {
+    // App server code calls the public Admin API in-process with its own scoped key.
+    deps.apps.setRequester(async (key, method, path, body) => {
+      const res = await app.inject({ method: method as "GET", url: `/api/admin/v1${path}`, headers: { authorization: `Bearer ${key}` }, ...(body === undefined ? {} : { payload: body as never }) });
+      let data: unknown = res.body;
+      try {
+        data = res.json();
+      } catch {
+        // not JSON
+      }
+      return { status: res.statusCode, data };
+    });
+    // Other replicas may have installed/uninstalled an app: refresh provider registrations every 30 s.
+    app.addHook("onRequest", async () => {
+      await deps.apps!.sync(deps, { maxAgeMs: 30_000 }).catch(() => undefined);
+    });
+  }
   await app.register(mediaRoutes, { deps });
 
   return app;

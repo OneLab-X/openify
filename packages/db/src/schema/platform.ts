@@ -204,3 +204,48 @@ export const webhookDeliveries = pgTable(
     index("webhook_deliveries_sub_idx").on(t.subscriptionId, t.createdAt.desc()),
   ],
 );
+
+export const appInstallStatus = pgEnum("app_install_status", ["installed", "uninstalled"]);
+
+/**
+ * App packages seen on disk (SPEC §8 `apps`): one row per app id, refreshed at boot from the apps
+ * directory so the admin can list what is available to install.
+ */
+export const apps = pgTable("apps", {
+  id: pk(),
+  key: text().notNull().unique(),
+  name: text().notNull(),
+  version: text().notNull(),
+  manifest: jsonb().$type<Record<string, unknown>>().notNull(),
+  /** Admin pages / sections / providers the module declares (for listing without loading code). */
+  capabilities: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+  source: text().notNull(),
+  available: boolean().notNull().default(true),
+  discoveredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: updatedAt(),
+});
+
+/** An app installed in a store with the permissions the owner approved. */
+export const appInstallations = pgTable(
+  "app_installations",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    appKey: text().notNull(),
+    version: text().notNull(),
+    status: appInstallStatus().notNull().default("installed"),
+    grantedPermissions: text().array().notNull(),
+    /** Admin API key the app's server code calls the API with (scopes = granted API permissions). */
+    apiKeyId: uuid(),
+    apiKey: jsonb().$type<StoredSecret>(),
+    /** App secret: signs admin-page session tokens and webhook payloads for this installation. */
+    secret: jsonb().$type<StoredSecret>().notNull(),
+    installedBy: uuid(),
+    installedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    uninstalledAt: timestamp({ withTimezone: true }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("app_installations_store_app_uq").on(t.storeId, t.appKey)],
+);

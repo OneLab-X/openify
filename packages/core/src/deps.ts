@@ -3,6 +3,7 @@ import type { Db } from "@shopkit/db";
 import type { ProviderRegistry, ProviderRuntime } from "@shopkit/providers";
 import type { Redis } from "ioredis";
 import type { SearchEngine } from "./catalog/search.js";
+import type { AppHost } from "./platform/apps.js";
 
 export interface Logger {
   info(obj: object | string, msg?: string): void;
@@ -22,6 +23,8 @@ export interface CoreDeps {
   search?: SearchEngine;
   /** Test stacks only: lets outgoing webhooks and app URLs reach private addresses (SSRF guard off). */
   allowPrivateUrls?: boolean;
+  /** Installed-app runtime (Phase 6): loaded app packages, their providers and handlers. */
+  apps?: AppHost;
   now?: () => Date;
 }
 

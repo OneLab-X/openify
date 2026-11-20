@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resetDatabase } from "@shopkit/db/testing";
 import { createDb } from "@shopkit/db";
+import { AppHost } from "@shopkit/core";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
 import { buildApp } from "../src/app.js";
@@ -21,7 +22,7 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function makeHarness(extraEnv: Record<string, string> = {}): Promise<Harness> {
+export async function makeHarness(extraEnv: Record<string, string> = {}, opts: { appsDir?: string } = {}): Promise<Harness> {
   const env = {
     DATABASE_URL: inject("databaseUrl"),
     REDIS_URL: inject("redisUrl"),
@@ -34,6 +35,7 @@ export async function makeHarness(extraEnv: Record<string, string> = {}): Promis
   };
   const config = loadConfig(env);
   const deps = buildDeps(config, silent, env);
+  if (opts.appsDir) deps.apps = await AppHost.fromDirectory(opts.appsDir, silent);
   const app = await buildApp(deps, config, { docsUi: false });
   await app.ready();
   const handle = createDb(env.DATABASE_URL, { max: 1 });

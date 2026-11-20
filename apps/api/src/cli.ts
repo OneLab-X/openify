@@ -1,4 +1,6 @@
-import { getInstallStore, getSetupStatus, issueSetupToken, rotateKeys, verifyKeys } from "@shopkit/core";
+import { cp, mkdir } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { loadAppPackage, getInstallStore, getSetupStatus, issueSetupToken, rotateKeys, verifyKeys } from "@shopkit/core";
 import { runMigrations } from "@shopkit/db";
 import { loadConfig } from "./config.js";
 import { buildDeps } from "./deps.js";
@@ -11,8 +13,9 @@ import { createLogger } from "./logger.js";
  *   keys:rotate --to <v>    re-wrap every DEK with master key version <v>
  *   setup:token             issue a new setup token while setup is still required
  *   search:reindex          rebuild the Meilisearch index (when MEILISEARCH_URL is set)
+ *   apps:add <folder>       copy an app package into the apps folder (then restart api + worker)
  */
-const USAGE = "usage: shopkit <db:migrate | keys:verify | keys:rotate --to <version> | setup:token | search:reindex>";
+const USAGE = "usage: shopkit <db:migrate | keys:verify | keys:rotate --to <version> | setup:token | search:reindex | apps:add <folder>>";
 
 export async function main(argv: string[], out: (line: string) => void = (l) => process.stdout.write(`${l}\n`)): Promise<number> {
   const [command, ...rest] = argv;
@@ -21,6 +24,20 @@ export async function main(argv: string[], out: (line: string) => void = (l) => 
     if (!url) throw new Error("DATABASE_URL is not set");
     await runMigrations(url);
     out("migrations applied");
+    return 0;
+  }
+  if (command === "apps:add") {
+    const from = rest[0];
+    if (!from) {
+      out(USAGE);
+      return 2;
+    }
+    const config = loadConfig();
+    const app = await loadAppPackage(resolve(from));
+    const dest = join(config.SHOPKIT_APPS_DIR ?? join(config.SHOPKIT_DATA_DIR, "apps"), app.manifest.id);
+    await mkdir(dirname(dest), { recursive: true });
+    await cp(resolve(from), dest, { recursive: true, force: true, filter: (src) => !src.includes("/node_modules/") && !src.includes("/.git/") });
+    out(`added ${app.manifest.name} ${app.manifest.version} to ${dest}; restart api and worker, then install it in Admin → Settings → Apps`);
     return 0;
   }
   if (!command || !["keys:verify", "keys:rotate", "setup:token", "search:reindex"].includes(command)) {
@@ -44,7 +61,7 @@ export async function main(argv: string[], out: (line: string) => void = (l) => 
         return 2;
       }
       const result = await rotateKeys(deps, to);
-      out(`re-wrapped ${result.credentials} credential(s) and ${result.totp} TOTP secret(s) to key version ${to}`);
+      out(`re-wrapped ${result.credentials} credential(s), ${result.totp} TOTP secret(s) and ${result.other} webhook/app secret(s) to key version ${to}`);
       out(`set SHOPKIT_MASTER_KEY_VERSION=${to}, restart, run keys:verify, then remove old keys`);
       return 0;
     }

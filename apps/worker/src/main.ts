@@ -9,6 +9,7 @@ const logger = pino({
   redact: { paths: ["*.password", "*.secret", "*.secrets", "*.apiKey", "*.token", "*.keySecret"], censor: "[redacted]" },
 });
 const rt = createRuntime(config, logger);
+await rt.loadApps().catch((err: unknown) => logger.error({ err }, "could not load apps"));
 
 let healthy = true;
 let stopping = false;

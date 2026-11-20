@@ -1,0 +1,28 @@
+{
+  "name": "@shopkit/app-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Types and helpers for Shopkit apps (manifest, providers, admin pages, routes, storefront sections, webhook handlers).",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@shopkit/providers": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@shopkit/config": "workspace:*",
+    "@types/node": "22.20.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}
