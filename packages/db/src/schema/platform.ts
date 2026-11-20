@@ -121,7 +121,7 @@ export const jobsLog = pgTable(
     storeId: uuid()
       .notNull()
       .references(() => stores.id, { onDelete: "cascade" }),
-    type: text().$type<"product_import" | "product_export" | "media_migration">().notNull(),
+    type: text().$type<"product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import">().notNull(),
     status: jobStatus().notNull().default("queued"),
     input: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     processed: integer().notNull().default(0),
@@ -248,4 +248,23 @@ export const appInstallations = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("app_installations_store_app_uq").on(t.storeId, t.appKey)],
+);
+
+/**
+ * External id → Shopkit id for importers (Shopify, WooCommerce, PLS migration). Re-running an
+ * import finds what it created last time and updates or skips it instead of duplicating.
+ */
+export const importRefs = pgTable(
+  "import_refs",
+  {
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    source: text().notNull(),
+    kind: text().notNull(),
+    externalId: text().notNull(),
+    internalId: uuid().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("import_refs_uq").on(t.storeId, t.source, t.kind, t.externalId)],
 );

@@ -16,7 +16,12 @@ import {
   updateWebhook,
   WEBHOOK_TOPICS,
   webhookInput,
+  shopifyImportInput,
+  startShopifyImport,
+  startWooCommerceImport,
 } from "@shopkit/core";
+import { jobSchema } from "../schemas-catalog.js";
+import { readUpload } from "./uploads.js";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppDeps } from "../deps.js";
@@ -175,5 +180,21 @@ export const platformRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (a
     "/webhook-deliveries/:id/replay",
     { onRequest: requireStaff(deps, "settings:api"), schema: { tags, operationId: "replayWebhookDelivery", params: idParams, response: { 200: z.object({ deliveryId: z.uuid() }), ...errorResponses } } },
     (req) => replayDelivery(deps, actorOf(req), req.staff!.storeId, req.params.id),
+  );
+
+  // ── Importers (background jobs; progress via GET /jobs/:id) ────────────────
+  app.post(
+    "/imports/shopify",
+    {
+      onRequest: requireStaff(deps, "settings:imports"),
+      schema: { tags, operationId: "startShopifyImport", body: shopifyImportInput, response: { 200: jobSchema, ...errorResponses } },
+    },
+    (req) => startShopifyImport(deps, actorOf(req), req.staff!.storeId, req.body),
+  );
+
+  app.post(
+    "/imports/woocommerce",
+    { onRequest: requireStaff(deps, "settings:imports"), schema: { tags, operationId: "startWooCommerceImport", consumes: ["multipart/form-data"], response: { 200: jobSchema, ...errorResponses } } },
+    async (req) => startWooCommerceImport(deps, actorOf(req), req.staff!.storeId, await readUpload(req, "The CSV must be 20 MB or smaller")),
   );
 };

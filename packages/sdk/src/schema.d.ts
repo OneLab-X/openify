@@ -3028,6 +3028,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/imports/shopify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startShopifyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/imports/woocommerce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startWooCommerceImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/apps": {
         parameters: {
             query?: never;
@@ -3144,6 +3176,394 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MediaInput: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            alt: string | null;
+            width: number | null;
+            height: number | null;
+            contentType: string;
+            /** @enum {string} */
+            status: "pending" | "ready" | "failed";
+            processed: boolean;
+            sources: {
+                width: number;
+                /** @enum {string} */
+                format: "webp" | "avif";
+                url: string;
+            }[];
+        };
+        MediaUploadTargetInput: {
+            mediaId: string | null;
+            upload: {
+                url: string;
+                /** @constant */
+                method: "PUT";
+                headers: {
+                    [key: string]: string;
+                };
+            } | null;
+        };
+        MetafieldInput: {
+            namespace: string;
+            key: string;
+            type: string;
+            value: unknown;
+        };
+        ProductAdminInput: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            handle: string;
+            descriptionHtml: string;
+            /** @enum {string} */
+            status: "draft" | "active" | "archived";
+            vendor: string | null;
+            productType: string | null;
+            tags: string[];
+            seoTitle: string | null;
+            seoDescription: string | null;
+            currency: string;
+            priceMin: number;
+            priceMax: number;
+            available: boolean;
+            totalInventory: number;
+            options: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                position: number;
+                values: string[];
+            }[];
+            variants: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                position: number;
+                options: string[];
+                price: number;
+                compareAtPrice: number | null;
+                cost: number | null;
+                currency: string;
+                sku: string | null;
+                barcode: string | null;
+                weight: number | null;
+                /** @enum {string} */
+                weightUnit: "kg" | "g" | "lb" | "oz";
+                requiresShipping: boolean;
+                taxable: boolean;
+                hsnCode: string | null;
+                /** @enum {string} */
+                inventoryPolicy: "deny" | "continue";
+                imageMediaId: string | null;
+                inventoryItemId: string | null;
+                tracked: boolean;
+                inventory: {
+                    /** Format: uuid */
+                    locationId: string;
+                    available: number;
+                    committed: number;
+                    incoming: number;
+                }[];
+            }[];
+            media: components["schemas"]["MediaInput"][];
+            metafields: components["schemas"]["MetafieldInput"][];
+            collections: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                handle: string;
+                /** @enum {string} */
+                type: "manual" | "smart";
+            }[];
+            publishedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        ProductListInput: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                handle: string;
+                /** @enum {string} */
+                status: "draft" | "active" | "archived";
+                vendor: string | null;
+                productType: string | null;
+                priceMin: number;
+                priceMax: number;
+                currency: string;
+                available: boolean;
+                totalInventory: number;
+                variantsCount: number;
+                image: components["schemas"]["MediaInput"] | null;
+                updatedAt: string;
+            }[];
+            nextCursor: string | null;
+        };
+        SavedViewInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            filters: {
+                [key: string]: unknown;
+            };
+            createdAt: string;
+        };
+        CatalogFacetsInput: {
+            vendors: string[];
+            productTypes: string[];
+            tags: string[];
+        };
+        CollectionAdminInput: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            handle: string;
+            descriptionHtml: string;
+            /** @enum {string} */
+            type: "manual" | "smart";
+            rules: {
+                /** @enum {string} */
+                match: "all" | "any";
+                conditions: {
+                    field: string;
+                    relation: string;
+                    value: string;
+                }[];
+            } | null;
+            /** @enum {string} */
+            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
+            image: components["schemas"]["MediaInput"] | null;
+            seoTitle: string | null;
+            seoDescription: string | null;
+            published: boolean;
+            productsCount: number;
+            products: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                handle: string;
+                /** @enum {string} */
+                status: "draft" | "active" | "archived";
+                image: components["schemas"]["MediaInput"] | null;
+            }[];
+            metafields: components["schemas"]["MetafieldInput"][];
+            createdAt: string;
+            updatedAt: string;
+        };
+        CollectionListInput: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            handle: string;
+            /** @enum {string} */
+            type: "manual" | "smart";
+            /** @enum {string} */
+            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
+            published: boolean;
+            productsCount: number;
+            image: components["schemas"]["MediaInput"] | null;
+            updatedAt: string;
+        }[];
+        LocationInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            address: {
+                line1?: string;
+                line2?: string;
+                city?: string;
+                province?: string;
+                postalCode?: string;
+                country?: string;
+            };
+            isDefault: boolean;
+            active: boolean;
+        };
+        InventoryPageInput: {
+            items: {
+                /** Format: uuid */
+                variantId: string;
+                /** Format: uuid */
+                productId: string;
+                productTitle: string;
+                variantTitle: string;
+                sku: string | null;
+                /** Format: uuid */
+                inventoryItemId: string;
+                tracked: boolean;
+                /** @enum {string} */
+                inventoryPolicy: "deny" | "continue";
+                available: number;
+                committed: number;
+                incoming: number;
+                featuredMediaId: string | null;
+            }[];
+            nextCursor: string | null;
+        };
+        InventoryAdjustmentInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** @enum {string} */
+            quantity: "available" | "committed" | "incoming";
+            delta: number;
+            quantityAfter: number;
+            /** @enum {string} */
+            reason: "received" | "correction" | "cycle_count" | "damaged" | "theft_or_loss" | "promotion" | "restock" | "import" | "order" | "other";
+            note: string | null;
+            actorType: string;
+            actorId: string | null;
+            createdAt: string;
+        };
+        MetafieldDefinitionInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            ownerType: "product" | "variant" | "collection";
+            namespace: string;
+            key: string;
+            name: string;
+            type: string;
+            description: string | null;
+        };
+        JobInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "failed";
+            processed: number;
+            total: number | null;
+            errorCount: number;
+            result: {
+                [key: string]: unknown;
+            };
+            filename: string | null;
+            createdAt: string;
+            startedAt: string | null;
+            finishedAt: string | null;
+            errors?: {
+                line?: number;
+                ref?: string;
+                message: string;
+            }[];
+        };
+        ProductCardInput: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            title: string;
+            vendor: string | null;
+            productType: string | null;
+            priceMin: number;
+            priceMax: number;
+            compareAtPriceMax: number | null;
+            currency: string;
+            available: boolean;
+            image: components["schemas"]["MediaInput"] | null;
+        };
+        ProductCardPageInput: {
+            items: components["schemas"]["ProductCardInput"][];
+            nextCursor: string | null;
+        };
+        StorefrontProductInput: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            title: string;
+            descriptionHtml: string;
+            vendor: string | null;
+            productType: string | null;
+            tags: string[];
+            seo: {
+                title: string;
+                description: string | null;
+            };
+            currency: string;
+            priceMin: number;
+            priceMax: number;
+            compareAtPriceMax: number | null;
+            available: boolean;
+            options: {
+                name: string;
+                values: string[];
+            }[];
+            variants: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                options: string[];
+                price: number;
+                compareAtPrice: number | null;
+                currency: string;
+                sku: string | null;
+                available: boolean;
+                imageId: string | null;
+                requiresShipping: boolean;
+            }[];
+            images: components["schemas"]["MediaInput"][];
+            publishedAt: string | null;
+            updatedAt: string;
+        };
+        StorefrontCollectionInput: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            title: string;
+            descriptionHtml: string;
+            /** @enum {string} */
+            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
+            image: components["schemas"]["MediaInput"] | null;
+            seo: {
+                title: string;
+                description: string | null;
+            };
+            productsCount: number;
+            updatedAt: string;
+        };
+        StorefrontCollectionListInput: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                handle: string;
+                title: string;
+                productsCount: number;
+                image: components["schemas"]["MediaInput"] | null;
+            }[];
+            nextCursor: string | null;
+        };
+        StorefrontFacetsInput: {
+            price: {
+                min: number;
+                max: number;
+            };
+            tags: {
+                value: string;
+                count: number;
+            }[];
+            vendors: {
+                value: string;
+                count: number;
+            }[];
+            options: {
+                name: string;
+                values: {
+                    value: string;
+                    count: number;
+                }[];
+            }[];
+        };
+        SearchResultInput: {
+            items: components["schemas"]["ProductCardInput"][];
+            total: number;
+            nextCursor: string | null;
+        };
         ErrorInput: {
             error: {
                 code: string;
@@ -3461,394 +3881,6 @@ export interface components {
             installed: boolean;
             installedVersion: string | null;
             installedAt: unknown | null;
-        };
-        MediaInput: {
-            /** Format: uuid */
-            id: string;
-            url: string;
-            alt: string | null;
-            width: number | null;
-            height: number | null;
-            contentType: string;
-            /** @enum {string} */
-            status: "pending" | "ready" | "failed";
-            processed: boolean;
-            sources: {
-                width: number;
-                /** @enum {string} */
-                format: "webp" | "avif";
-                url: string;
-            }[];
-        };
-        MediaUploadTargetInput: {
-            mediaId: string | null;
-            upload: {
-                url: string;
-                /** @constant */
-                method: "PUT";
-                headers: {
-                    [key: string]: string;
-                };
-            } | null;
-        };
-        MetafieldInput: {
-            namespace: string;
-            key: string;
-            type: string;
-            value: unknown;
-        };
-        ProductAdminInput: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            handle: string;
-            descriptionHtml: string;
-            /** @enum {string} */
-            status: "draft" | "active" | "archived";
-            vendor: string | null;
-            productType: string | null;
-            tags: string[];
-            seoTitle: string | null;
-            seoDescription: string | null;
-            currency: string;
-            priceMin: number;
-            priceMax: number;
-            available: boolean;
-            totalInventory: number;
-            options: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                position: number;
-                values: string[];
-            }[];
-            variants: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                position: number;
-                options: string[];
-                price: number;
-                compareAtPrice: number | null;
-                cost: number | null;
-                currency: string;
-                sku: string | null;
-                barcode: string | null;
-                weight: number | null;
-                /** @enum {string} */
-                weightUnit: "kg" | "g" | "lb" | "oz";
-                requiresShipping: boolean;
-                taxable: boolean;
-                hsnCode: string | null;
-                /** @enum {string} */
-                inventoryPolicy: "deny" | "continue";
-                imageMediaId: string | null;
-                inventoryItemId: string | null;
-                tracked: boolean;
-                inventory: {
-                    /** Format: uuid */
-                    locationId: string;
-                    available: number;
-                    committed: number;
-                    incoming: number;
-                }[];
-            }[];
-            media: components["schemas"]["MediaInput"][];
-            metafields: components["schemas"]["MetafieldInput"][];
-            collections: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                handle: string;
-                /** @enum {string} */
-                type: "manual" | "smart";
-            }[];
-            publishedAt: string | null;
-            createdAt: string;
-            updatedAt: string;
-        };
-        ProductListInput: {
-            items: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                handle: string;
-                /** @enum {string} */
-                status: "draft" | "active" | "archived";
-                vendor: string | null;
-                productType: string | null;
-                priceMin: number;
-                priceMax: number;
-                currency: string;
-                available: boolean;
-                totalInventory: number;
-                variantsCount: number;
-                image: components["schemas"]["MediaInput"] | null;
-                updatedAt: string;
-            }[];
-            nextCursor: string | null;
-        };
-        SavedViewInput: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            filters: {
-                [key: string]: unknown;
-            };
-            createdAt: string;
-        };
-        CatalogFacetsInput: {
-            vendors: string[];
-            productTypes: string[];
-            tags: string[];
-        };
-        CollectionAdminInput: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            handle: string;
-            descriptionHtml: string;
-            /** @enum {string} */
-            type: "manual" | "smart";
-            rules: {
-                /** @enum {string} */
-                match: "all" | "any";
-                conditions: {
-                    field: string;
-                    relation: string;
-                    value: string;
-                }[];
-            } | null;
-            /** @enum {string} */
-            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
-            image: components["schemas"]["MediaInput"] | null;
-            seoTitle: string | null;
-            seoDescription: string | null;
-            published: boolean;
-            productsCount: number;
-            products: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                handle: string;
-                /** @enum {string} */
-                status: "draft" | "active" | "archived";
-                image: components["schemas"]["MediaInput"] | null;
-            }[];
-            metafields: components["schemas"]["MetafieldInput"][];
-            createdAt: string;
-            updatedAt: string;
-        };
-        CollectionListInput: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            handle: string;
-            /** @enum {string} */
-            type: "manual" | "smart";
-            /** @enum {string} */
-            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
-            published: boolean;
-            productsCount: number;
-            image: components["schemas"]["MediaInput"] | null;
-            updatedAt: string;
-        }[];
-        LocationInput: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            address: {
-                line1?: string;
-                line2?: string;
-                city?: string;
-                province?: string;
-                postalCode?: string;
-                country?: string;
-            };
-            isDefault: boolean;
-            active: boolean;
-        };
-        InventoryPageInput: {
-            items: {
-                /** Format: uuid */
-                variantId: string;
-                /** Format: uuid */
-                productId: string;
-                productTitle: string;
-                variantTitle: string;
-                sku: string | null;
-                /** Format: uuid */
-                inventoryItemId: string;
-                tracked: boolean;
-                /** @enum {string} */
-                inventoryPolicy: "deny" | "continue";
-                available: number;
-                committed: number;
-                incoming: number;
-                featuredMediaId: string | null;
-            }[];
-            nextCursor: string | null;
-        };
-        InventoryAdjustmentInput: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            locationId: string;
-            locationName: string;
-            /** @enum {string} */
-            quantity: "available" | "committed" | "incoming";
-            delta: number;
-            quantityAfter: number;
-            /** @enum {string} */
-            reason: "received" | "correction" | "cycle_count" | "damaged" | "theft_or_loss" | "promotion" | "restock" | "import" | "order" | "other";
-            note: string | null;
-            actorType: string;
-            actorId: string | null;
-            createdAt: string;
-        };
-        MetafieldDefinitionInput: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            ownerType: "product" | "variant" | "collection";
-            namespace: string;
-            key: string;
-            name: string;
-            type: string;
-            description: string | null;
-        };
-        JobInput: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            type: "product_import" | "product_export" | "media_migration";
-            /** @enum {string} */
-            status: "queued" | "running" | "completed" | "failed";
-            processed: number;
-            total: number | null;
-            errorCount: number;
-            result: {
-                [key: string]: unknown;
-            };
-            filename: string | null;
-            createdAt: string;
-            startedAt: string | null;
-            finishedAt: string | null;
-            errors?: {
-                line?: number;
-                ref?: string;
-                message: string;
-            }[];
-        };
-        ProductCardInput: {
-            /** Format: uuid */
-            id: string;
-            handle: string;
-            title: string;
-            vendor: string | null;
-            productType: string | null;
-            priceMin: number;
-            priceMax: number;
-            compareAtPriceMax: number | null;
-            currency: string;
-            available: boolean;
-            image: components["schemas"]["MediaInput"] | null;
-        };
-        ProductCardPageInput: {
-            items: components["schemas"]["ProductCardInput"][];
-            nextCursor: string | null;
-        };
-        StorefrontProductInput: {
-            /** Format: uuid */
-            id: string;
-            handle: string;
-            title: string;
-            descriptionHtml: string;
-            vendor: string | null;
-            productType: string | null;
-            tags: string[];
-            seo: {
-                title: string;
-                description: string | null;
-            };
-            currency: string;
-            priceMin: number;
-            priceMax: number;
-            compareAtPriceMax: number | null;
-            available: boolean;
-            options: {
-                name: string;
-                values: string[];
-            }[];
-            variants: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                options: string[];
-                price: number;
-                compareAtPrice: number | null;
-                currency: string;
-                sku: string | null;
-                available: boolean;
-                imageId: string | null;
-                requiresShipping: boolean;
-            }[];
-            images: components["schemas"]["MediaInput"][];
-            publishedAt: string | null;
-            updatedAt: string;
-        };
-        StorefrontCollectionInput: {
-            /** Format: uuid */
-            id: string;
-            handle: string;
-            title: string;
-            descriptionHtml: string;
-            /** @enum {string} */
-            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
-            image: components["schemas"]["MediaInput"] | null;
-            seo: {
-                title: string;
-                description: string | null;
-            };
-            productsCount: number;
-            updatedAt: string;
-        };
-        StorefrontCollectionListInput: {
-            items: {
-                /** Format: uuid */
-                id: string;
-                handle: string;
-                title: string;
-                productsCount: number;
-                image: components["schemas"]["MediaInput"] | null;
-            }[];
-            nextCursor: string | null;
-        };
-        StorefrontFacetsInput: {
-            price: {
-                min: number;
-                max: number;
-            };
-            tags: {
-                value: string;
-                count: number;
-            }[];
-            vendors: {
-                value: string;
-                count: number;
-            }[];
-            options: {
-                name: string;
-                values: {
-                    value: string;
-                    count: number;
-                }[];
-            }[];
-        };
-        SearchResultInput: {
-            items: components["schemas"]["ProductCardInput"][];
-            total: number;
-            nextCursor: string | null;
         };
         MailingAddressInput: {
             firstName?: string | null;
@@ -5141,6 +5173,394 @@ export interface components {
                 updatedAt: string;
             }[];
         };
+        Media: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            alt: string | null;
+            width: number | null;
+            height: number | null;
+            contentType: string;
+            /** @enum {string} */
+            status: "pending" | "ready" | "failed";
+            processed: boolean;
+            sources: {
+                width: number;
+                /** @enum {string} */
+                format: "webp" | "avif";
+                url: string;
+            }[];
+        };
+        MediaUploadTarget: {
+            mediaId: string | null;
+            upload: {
+                url: string;
+                /** @constant */
+                method: "PUT";
+                headers: {
+                    [key: string]: string;
+                };
+            } | null;
+        };
+        Metafield: {
+            namespace: string;
+            key: string;
+            type: string;
+            value: unknown;
+        };
+        ProductAdmin: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            handle: string;
+            descriptionHtml: string;
+            /** @enum {string} */
+            status: "draft" | "active" | "archived";
+            vendor: string | null;
+            productType: string | null;
+            tags: string[];
+            seoTitle: string | null;
+            seoDescription: string | null;
+            currency: string;
+            priceMin: number;
+            priceMax: number;
+            available: boolean;
+            totalInventory: number;
+            options: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                position: number;
+                values: string[];
+            }[];
+            variants: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                position: number;
+                options: string[];
+                price: number;
+                compareAtPrice: number | null;
+                cost: number | null;
+                currency: string;
+                sku: string | null;
+                barcode: string | null;
+                weight: number | null;
+                /** @enum {string} */
+                weightUnit: "kg" | "g" | "lb" | "oz";
+                requiresShipping: boolean;
+                taxable: boolean;
+                hsnCode: string | null;
+                /** @enum {string} */
+                inventoryPolicy: "deny" | "continue";
+                imageMediaId: string | null;
+                inventoryItemId: string | null;
+                tracked: boolean;
+                inventory: {
+                    /** Format: uuid */
+                    locationId: string;
+                    available: number;
+                    committed: number;
+                    incoming: number;
+                }[];
+            }[];
+            media: components["schemas"]["Media"][];
+            metafields: components["schemas"]["Metafield"][];
+            collections: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                handle: string;
+                /** @enum {string} */
+                type: "manual" | "smart";
+            }[];
+            publishedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        ProductList: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                handle: string;
+                /** @enum {string} */
+                status: "draft" | "active" | "archived";
+                vendor: string | null;
+                productType: string | null;
+                priceMin: number;
+                priceMax: number;
+                currency: string;
+                available: boolean;
+                totalInventory: number;
+                variantsCount: number;
+                image: components["schemas"]["Media"] | null;
+                updatedAt: string;
+            }[];
+            nextCursor: string | null;
+        };
+        SavedView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            filters: {
+                [key: string]: unknown;
+            };
+            createdAt: string;
+        };
+        CatalogFacets: {
+            vendors: string[];
+            productTypes: string[];
+            tags: string[];
+        };
+        CollectionAdmin: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            handle: string;
+            descriptionHtml: string;
+            /** @enum {string} */
+            type: "manual" | "smart";
+            rules: {
+                /** @enum {string} */
+                match: "all" | "any";
+                conditions: {
+                    field: string;
+                    relation: string;
+                    value: string;
+                }[];
+            } | null;
+            /** @enum {string} */
+            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
+            image: components["schemas"]["Media"] | null;
+            seoTitle: string | null;
+            seoDescription: string | null;
+            published: boolean;
+            productsCount: number;
+            products: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                handle: string;
+                /** @enum {string} */
+                status: "draft" | "active" | "archived";
+                image: components["schemas"]["Media"] | null;
+            }[];
+            metafields: components["schemas"]["Metafield"][];
+            createdAt: string;
+            updatedAt: string;
+        };
+        CollectionList: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            handle: string;
+            /** @enum {string} */
+            type: "manual" | "smart";
+            /** @enum {string} */
+            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
+            published: boolean;
+            productsCount: number;
+            image: components["schemas"]["Media"] | null;
+            updatedAt: string;
+        }[];
+        Location: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            address: {
+                line1?: string;
+                line2?: string;
+                city?: string;
+                province?: string;
+                postalCode?: string;
+                country?: string;
+            };
+            isDefault: boolean;
+            active: boolean;
+        };
+        InventoryPage: {
+            items: {
+                /** Format: uuid */
+                variantId: string;
+                /** Format: uuid */
+                productId: string;
+                productTitle: string;
+                variantTitle: string;
+                sku: string | null;
+                /** Format: uuid */
+                inventoryItemId: string;
+                tracked: boolean;
+                /** @enum {string} */
+                inventoryPolicy: "deny" | "continue";
+                available: number;
+                committed: number;
+                incoming: number;
+                featuredMediaId: string | null;
+            }[];
+            nextCursor: string | null;
+        };
+        InventoryAdjustment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            locationId: string;
+            locationName: string;
+            /** @enum {string} */
+            quantity: "available" | "committed" | "incoming";
+            delta: number;
+            quantityAfter: number;
+            /** @enum {string} */
+            reason: "received" | "correction" | "cycle_count" | "damaged" | "theft_or_loss" | "promotion" | "restock" | "import" | "order" | "other";
+            note: string | null;
+            actorType: string;
+            actorId: string | null;
+            createdAt: string;
+        };
+        MetafieldDefinition: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            ownerType: "product" | "variant" | "collection";
+            namespace: string;
+            key: string;
+            name: string;
+            type: string;
+            description: string | null;
+        };
+        Job: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "failed";
+            processed: number;
+            total: number | null;
+            errorCount: number;
+            result: {
+                [key: string]: unknown;
+            };
+            filename: string | null;
+            createdAt: string;
+            startedAt: string | null;
+            finishedAt: string | null;
+            errors?: {
+                line?: number;
+                ref?: string;
+                message: string;
+            }[];
+        };
+        ProductCard: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            title: string;
+            vendor: string | null;
+            productType: string | null;
+            priceMin: number;
+            priceMax: number;
+            compareAtPriceMax: number | null;
+            currency: string;
+            available: boolean;
+            image: components["schemas"]["Media"] | null;
+        };
+        ProductCardPage: {
+            items: components["schemas"]["ProductCard"][];
+            nextCursor: string | null;
+        };
+        StorefrontProduct: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            title: string;
+            descriptionHtml: string;
+            vendor: string | null;
+            productType: string | null;
+            tags: string[];
+            seo: {
+                title: string;
+                description: string | null;
+            };
+            currency: string;
+            priceMin: number;
+            priceMax: number;
+            compareAtPriceMax: number | null;
+            available: boolean;
+            options: {
+                name: string;
+                values: string[];
+            }[];
+            variants: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                options: string[];
+                price: number;
+                compareAtPrice: number | null;
+                currency: string;
+                sku: string | null;
+                available: boolean;
+                imageId: string | null;
+                requiresShipping: boolean;
+            }[];
+            images: components["schemas"]["Media"][];
+            publishedAt: string | null;
+            updatedAt: string;
+        };
+        StorefrontCollection: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            title: string;
+            descriptionHtml: string;
+            /** @enum {string} */
+            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
+            image: components["schemas"]["Media"] | null;
+            seo: {
+                title: string;
+                description: string | null;
+            };
+            productsCount: number;
+            updatedAt: string;
+        };
+        StorefrontCollectionList: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                handle: string;
+                title: string;
+                productsCount: number;
+                image: components["schemas"]["Media"] | null;
+            }[];
+            nextCursor: string | null;
+        };
+        StorefrontFacets: {
+            price: {
+                min: number;
+                max: number;
+            };
+            tags: {
+                value: string;
+                count: number;
+            }[];
+            vendors: {
+                value: string;
+                count: number;
+            }[];
+            options: {
+                name: string;
+                values: {
+                    value: string;
+                    count: number;
+                }[];
+            }[];
+        };
+        SearchResult: {
+            items: components["schemas"]["ProductCard"][];
+            total: number;
+            nextCursor: string | null;
+        };
         Error: {
             error: {
                 code: string;
@@ -5462,394 +5882,6 @@ export interface components {
             installed: boolean;
             installedVersion: string | null;
             installedAt: string | null;
-        };
-        Media: {
-            /** Format: uuid */
-            id: string;
-            url: string;
-            alt: string | null;
-            width: number | null;
-            height: number | null;
-            contentType: string;
-            /** @enum {string} */
-            status: "pending" | "ready" | "failed";
-            processed: boolean;
-            sources: {
-                width: number;
-                /** @enum {string} */
-                format: "webp" | "avif";
-                url: string;
-            }[];
-        };
-        MediaUploadTarget: {
-            mediaId: string | null;
-            upload: {
-                url: string;
-                /** @constant */
-                method: "PUT";
-                headers: {
-                    [key: string]: string;
-                };
-            } | null;
-        };
-        Metafield: {
-            namespace: string;
-            key: string;
-            type: string;
-            value: unknown;
-        };
-        ProductAdmin: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            handle: string;
-            descriptionHtml: string;
-            /** @enum {string} */
-            status: "draft" | "active" | "archived";
-            vendor: string | null;
-            productType: string | null;
-            tags: string[];
-            seoTitle: string | null;
-            seoDescription: string | null;
-            currency: string;
-            priceMin: number;
-            priceMax: number;
-            available: boolean;
-            totalInventory: number;
-            options: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                position: number;
-                values: string[];
-            }[];
-            variants: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                position: number;
-                options: string[];
-                price: number;
-                compareAtPrice: number | null;
-                cost: number | null;
-                currency: string;
-                sku: string | null;
-                barcode: string | null;
-                weight: number | null;
-                /** @enum {string} */
-                weightUnit: "kg" | "g" | "lb" | "oz";
-                requiresShipping: boolean;
-                taxable: boolean;
-                hsnCode: string | null;
-                /** @enum {string} */
-                inventoryPolicy: "deny" | "continue";
-                imageMediaId: string | null;
-                inventoryItemId: string | null;
-                tracked: boolean;
-                inventory: {
-                    /** Format: uuid */
-                    locationId: string;
-                    available: number;
-                    committed: number;
-                    incoming: number;
-                }[];
-            }[];
-            media: components["schemas"]["Media"][];
-            metafields: components["schemas"]["Metafield"][];
-            collections: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                handle: string;
-                /** @enum {string} */
-                type: "manual" | "smart";
-            }[];
-            publishedAt: string | null;
-            createdAt: string;
-            updatedAt: string;
-        };
-        ProductList: {
-            items: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                handle: string;
-                /** @enum {string} */
-                status: "draft" | "active" | "archived";
-                vendor: string | null;
-                productType: string | null;
-                priceMin: number;
-                priceMax: number;
-                currency: string;
-                available: boolean;
-                totalInventory: number;
-                variantsCount: number;
-                image: components["schemas"]["Media"] | null;
-                updatedAt: string;
-            }[];
-            nextCursor: string | null;
-        };
-        SavedView: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            filters: {
-                [key: string]: unknown;
-            };
-            createdAt: string;
-        };
-        CatalogFacets: {
-            vendors: string[];
-            productTypes: string[];
-            tags: string[];
-        };
-        CollectionAdmin: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            handle: string;
-            descriptionHtml: string;
-            /** @enum {string} */
-            type: "manual" | "smart";
-            rules: {
-                /** @enum {string} */
-                match: "all" | "any";
-                conditions: {
-                    field: string;
-                    relation: string;
-                    value: string;
-                }[];
-            } | null;
-            /** @enum {string} */
-            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
-            image: components["schemas"]["Media"] | null;
-            seoTitle: string | null;
-            seoDescription: string | null;
-            published: boolean;
-            productsCount: number;
-            products: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                handle: string;
-                /** @enum {string} */
-                status: "draft" | "active" | "archived";
-                image: components["schemas"]["Media"] | null;
-            }[];
-            metafields: components["schemas"]["Metafield"][];
-            createdAt: string;
-            updatedAt: string;
-        };
-        CollectionList: {
-            /** Format: uuid */
-            id: string;
-            title: string;
-            handle: string;
-            /** @enum {string} */
-            type: "manual" | "smart";
-            /** @enum {string} */
-            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
-            published: boolean;
-            productsCount: number;
-            image: components["schemas"]["Media"] | null;
-            updatedAt: string;
-        }[];
-        Location: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            address: {
-                line1?: string;
-                line2?: string;
-                city?: string;
-                province?: string;
-                postalCode?: string;
-                country?: string;
-            };
-            isDefault: boolean;
-            active: boolean;
-        };
-        InventoryPage: {
-            items: {
-                /** Format: uuid */
-                variantId: string;
-                /** Format: uuid */
-                productId: string;
-                productTitle: string;
-                variantTitle: string;
-                sku: string | null;
-                /** Format: uuid */
-                inventoryItemId: string;
-                tracked: boolean;
-                /** @enum {string} */
-                inventoryPolicy: "deny" | "continue";
-                available: number;
-                committed: number;
-                incoming: number;
-                featuredMediaId: string | null;
-            }[];
-            nextCursor: string | null;
-        };
-        InventoryAdjustment: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            locationId: string;
-            locationName: string;
-            /** @enum {string} */
-            quantity: "available" | "committed" | "incoming";
-            delta: number;
-            quantityAfter: number;
-            /** @enum {string} */
-            reason: "received" | "correction" | "cycle_count" | "damaged" | "theft_or_loss" | "promotion" | "restock" | "import" | "order" | "other";
-            note: string | null;
-            actorType: string;
-            actorId: string | null;
-            createdAt: string;
-        };
-        MetafieldDefinition: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            ownerType: "product" | "variant" | "collection";
-            namespace: string;
-            key: string;
-            name: string;
-            type: string;
-            description: string | null;
-        };
-        Job: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            type: "product_import" | "product_export" | "media_migration";
-            /** @enum {string} */
-            status: "queued" | "running" | "completed" | "failed";
-            processed: number;
-            total: number | null;
-            errorCount: number;
-            result: {
-                [key: string]: unknown;
-            };
-            filename: string | null;
-            createdAt: string;
-            startedAt: string | null;
-            finishedAt: string | null;
-            errors?: {
-                line?: number;
-                ref?: string;
-                message: string;
-            }[];
-        };
-        ProductCard: {
-            /** Format: uuid */
-            id: string;
-            handle: string;
-            title: string;
-            vendor: string | null;
-            productType: string | null;
-            priceMin: number;
-            priceMax: number;
-            compareAtPriceMax: number | null;
-            currency: string;
-            available: boolean;
-            image: components["schemas"]["Media"] | null;
-        };
-        ProductCardPage: {
-            items: components["schemas"]["ProductCard"][];
-            nextCursor: string | null;
-        };
-        StorefrontProduct: {
-            /** Format: uuid */
-            id: string;
-            handle: string;
-            title: string;
-            descriptionHtml: string;
-            vendor: string | null;
-            productType: string | null;
-            tags: string[];
-            seo: {
-                title: string;
-                description: string | null;
-            };
-            currency: string;
-            priceMin: number;
-            priceMax: number;
-            compareAtPriceMax: number | null;
-            available: boolean;
-            options: {
-                name: string;
-                values: string[];
-            }[];
-            variants: {
-                /** Format: uuid */
-                id: string;
-                title: string;
-                options: string[];
-                price: number;
-                compareAtPrice: number | null;
-                currency: string;
-                sku: string | null;
-                available: boolean;
-                imageId: string | null;
-                requiresShipping: boolean;
-            }[];
-            images: components["schemas"]["Media"][];
-            publishedAt: string | null;
-            updatedAt: string;
-        };
-        StorefrontCollection: {
-            /** Format: uuid */
-            id: string;
-            handle: string;
-            title: string;
-            descriptionHtml: string;
-            /** @enum {string} */
-            sortOrder: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
-            image: components["schemas"]["Media"] | null;
-            seo: {
-                title: string;
-                description: string | null;
-            };
-            productsCount: number;
-            updatedAt: string;
-        };
-        StorefrontCollectionList: {
-            items: {
-                /** Format: uuid */
-                id: string;
-                handle: string;
-                title: string;
-                productsCount: number;
-                image: components["schemas"]["Media"] | null;
-            }[];
-            nextCursor: string | null;
-        };
-        StorefrontFacets: {
-            price: {
-                min: number;
-                max: number;
-            };
-            tags: {
-                value: string;
-                count: number;
-            }[];
-            vendors: {
-                value: string;
-                count: number;
-            }[];
-            options: {
-                name: string;
-                values: {
-                    value: string;
-                    count: number;
-                }[];
-            }[];
-        };
-        SearchResult: {
-            items: components["schemas"]["ProductCard"][];
-            total: number;
-            nextCursor: string | null;
         };
         MailingAddress: {
             firstName?: string | null;
@@ -14203,7 +14235,7 @@ export interface operations {
     listJobs: {
         parameters: {
             query?: {
-                type?: "product_import" | "product_export" | "media_migration";
+                type?: "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
             };
             header?: never;
             path?: never;
@@ -33847,6 +33879,243 @@ export interface operations {
                         /** Format: uuid */
                         deliveryId: string;
                     };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startShopifyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shopDomain: string;
+                    accessToken: string;
+                    /**
+                     * @default [
+                     *       "products",
+                     *       "collections",
+                     *       "customers",
+                     *       "orders",
+                     *       "pages"
+                     *     ]
+                     */
+                    resources?: ("products" | "collections" | "customers" | "orders" | "pages")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startWooCommerceImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
             /** @description Default Response */
