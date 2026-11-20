@@ -22,9 +22,12 @@ import {
   scheduleDueBackup,
   WEBHOOK_ATTEMPTS,
   WEBHOOK_BACKOFF_MS,
+  metrics,
+  withJobSpan,
   type CoreDeps,
   type Logger,
   type OutboxEvent,
+  QUEUES,
   type QueueName,
 } from "@shopkit/core";
 import { loadKeyring } from "@shopkit/crypto";
@@ -87,11 +90,20 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
 
   async function publish(events: OutboxEvent[]) {
     for (const event of events) {
+      const trace = event.payload._trace;
       for (const job of await routeOutboxEvent(deps, event)) {
-        await queue(job.queue).add(job.name, job.data, { jobId: job.jobId, ...(job.delay ? { delay: job.delay } : {}) });
+        // Jobs continue the trace of the request that wrote the outbox event.
+        const data = trace ? { ...job.data, _trace: trace } : job.data;
+        await queue(job.queue).add(job.name, data, { jobId: job.jobId, ...(job.delay ? { delay: job.delay } : {}) });
       }
     }
   }
+
+  const jobsTotal = metrics.counter("shopkit_jobs_total", "Jobs processed by queue and outcome.");
+  const jobFailures = metrics.counter("shopkit_job_failures_total", "Failed job attempts by queue.");
+  const jobsDeadLettered = metrics.counter("shopkit_jobs_dead_lettered_total", "Jobs that used up their retries, by queue.");
+  const jobDuration = metrics.histogram("shopkit_job_duration_seconds", "Job run time by queue.", [0.01, 0.05, 0.1, 0.5, 1, 5, 15, 60, 300]);
+  const queueDepth = metrics.gauge("shopkit_queue_jobs", "Jobs per queue and state (waiting, active, delayed, failed).");
 
   const processors: Partial<Record<QueueName, (job: Job) => Promise<unknown>>> = {
     // Outgoing webhooks (SPEC §10): fan-out creates delivery rows, each delivery is its own job.
@@ -99,7 +111,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
       if (job.name === "fanout") {
         const d = job.data as { eventId: string; storeId: string; type: string; payload: Record<string, unknown>; createdAt: string };
         const ids = await fanOutWebhooks(deps, { id: d.eventId, storeId: d.storeId, type: d.type, payload: d.payload, attempts: 0, createdAt: new Date(d.createdAt) });
-        for (const id of ids) await queue("webhooks-out").add("deliver", { deliveryId: id }, { jobId: `delivery-${id}` });
+        for (const id of ids) await queue("webhooks-out").add("deliver", { deliveryId: id, ...(job.data._trace ? { _trace: job.data._trace } : {}) }, { jobId: `delivery-${id}` });
         return { deliveries: ids.length };
       }
       const { deliveryId } = job.data as { deliveryId: string };
@@ -179,17 +191,41 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
   const concurrency: Partial<Record<QueueName, number>> = { images: config.IMAGE_CONCURRENCY, imports: 1, "media-migration": 1, backups: 1 };
 
   const workers = (Object.entries(processors) as [QueueName, (job: Job) => Promise<unknown>][]).map(([name, fn]) => {
-    const w = new Worker(name, fn, {
+    const traced = async (job: Job) => {
+      const started = Date.now();
+      try {
+        const result = await withJobSpan(`${name} ${job.name}`, (job.data as { _trace?: unknown })._trace, { "messaging.system": "bullmq", "messaging.destination.name": name, "messaging.message.id": String(job.id) }, () => fn(job));
+        jobsTotal.inc({ queue: name, outcome: "completed" });
+        return result;
+      } catch (err) {
+        jobsTotal.inc({ queue: name, outcome: "failed" });
+        throw err;
+      } finally {
+        jobDuration.observe({ queue: name }, (Date.now() - started) / 1000);
+      }
+    };
+    const w = new Worker(name, traced, {
       connection: connection(),
       prefix: "sk",
       concurrency: concurrency[name] ?? config.WORKER_CONCURRENCY,
       // CSV imports and migrations can run for minutes; keep the lock renewed generously.
       ...(name === "imports" || name === "media-migration" || name === "backups" ? { lockDuration: 300_000 } : {}),
     });
-    w.on("failed", (job, err) =>
-      logger.warn({ queue: name, jobId: job?.id, attempts: job?.attemptsMade, err: err.message }, "job failed"),
-    );
+    w.on("failed", (job, err) => {
+      jobFailures.inc({ queue: name });
+      if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) jobsDeadLettered.inc({ queue: name });
+      logger.warn({ queue: name, jobId: job?.id, attempts: job?.attemptsMade, err: err.message }, "job failed");
+    });
     return w;
+  });
+
+  // Queue depth for every queue, read at scrape time.
+  metrics.collect(async () => {
+    queueDepth.reset();
+    for (const name of QUEUES) {
+      const counts = await queue(name).getJobCounts("waiting", "active", "delayed", "failed");
+      for (const [state, n] of Object.entries(counts)) queueDepth.set({ queue: name, state }, n);
+    }
   });
 
   return {

@@ -1,3 +1,4 @@
+import { paymentWebhookLag, paymentWebhooks } from "../metrics.js";
 import { sha256Hex } from "@shopkit/crypto";
 import {
   and,
@@ -455,6 +456,7 @@ export async function handlePaymentWebhook(
   }
   if (!event) throw new AppError("unauthorized", "Invalid webhook signature");
   const verified = event;
+  let orderCreatedAt: Date | null = null;
 
   const outcome = await deps.db.transaction(async (tx): Promise<WebhookOutcome> => {
     const [claimed] = await tx
@@ -464,6 +466,7 @@ export async function handlePaymentWebhook(
       .returning({ id: paymentWebhookEvents.id });
     if (!claimed) return "duplicate";
     const order = await findOrderForEvent(tx, storeId, providerId, verified);
+    orderCreatedAt = order?.createdAt ?? null;
     let result: WebhookOutcome = "ignored";
     if (!order) result = "no_order";
     else if (verified.type === "payment.captured" || verified.type === "payment.authorized" || verified.type === "payment.failed") {
@@ -476,6 +479,8 @@ export async function handlePaymentWebhook(
     return result;
   });
   deps.logger.info({ provider: providerId, eventId: verified.id, type: verified.providerType, outcome }, "payment webhook");
+  paymentWebhooks.inc({ provider: providerId, outcome });
+  if (orderCreatedAt && outcome === "applied") paymentWebhookLag.observe({ provider: providerId }, (Date.now() - (orderCreatedAt as Date).getTime()) / 1000);
   return { outcome, eventId: verified.id };
 }
 

@@ -65,3 +65,5 @@ export * from "./platform/apps.js";
 export * from "./platform/importers.js";
 export * from "./platform/markets.js";
 export * from "./platform/backups.js";
+export * from "./metrics.js";
+export * from "./telemetry.js";

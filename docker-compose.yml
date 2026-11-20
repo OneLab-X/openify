@@ -2,11 +2,19 @@
 #   docker compose up -d --build --wait
 #   docker compose --profile minio up -d     # adds a local S3-compatible object store
 #   docker compose --profile meilisearch up -d  # Meilisearch storefront search (set MEILISEARCH_URL)
+#   docker compose --profile observability up -d  # Prometheus (:9090) + Grafana (:3300) with the Shopkit dashboard
+#   docker compose --profile pgbouncer up -d    # PgBouncer; set SHOPKIT_DATABASE_URL=…@pgbouncer:6432/shopkit
 name: shopkit
 
 x-app-env: &app-env
   NODE_ENV: production
-  DATABASE_URL: postgres://shopkit:${POSTGRES_PASSWORD:?run scripts/install.sh}@postgres:5432/shopkit
+  # Point at PgBouncer (profile "pgbouncer") with SHOPKIT_DATABASE_URL; migrations always go direct.
+  DATABASE_URL: ${SHOPKIT_DATABASE_URL:-postgres://shopkit:${POSTGRES_PASSWORD:?run scripts/install.sh}@postgres:5432/shopkit}
+  # Optional read replica for storefront catalog reads (docs/SCALING.md).
+  DATABASE_REPLICA_URL: ${DATABASE_REPLICA_URL:-}
+  # Optional OpenTelemetry traces to any OTLP/HTTP collector (docs/OBSERVABILITY.md).
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
   REDIS_URL: redis://redis:6379
   PUBLIC_URL: ${PUBLIC_URL:?run scripts/install.sh}
   SESSION_SECRET: ${SESSION_SECRET:?run scripts/install.sh}
@@ -166,7 +174,61 @@ services:
       timeout: 3s
       retries: 10
 
+  # Connection pooling in transaction mode (docs/SCALING.md). Shopkit uses no session state
+  # (no LISTEN, advisory locks or named prepared statements), so transaction pooling is safe.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.25.2-p0
+    profiles: ["pgbouncer"]
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: shopkit
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/install.sh}
+      DB_NAME: shopkit
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-40}
+      LISTEN_PORT: "6432"
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U shopkit -d shopkit"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    profiles: ["observability"]
+    restart: unless-stopped
+    volumes:
+      - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    image: grafana/grafana:13.2.6
+    profiles: ["observability"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-please}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./docker/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"
+    depends_on:
+      - prometheus
+
 volumes:
+  prometheus-data:
+  grafana-data:
   postgres-data:
   redis-data:
   shopkit-data:

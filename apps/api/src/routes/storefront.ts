@@ -1,4 +1,5 @@
 import {
+  readDeps,
   translateAll,
   marketsView,
   themeStrings,
@@ -33,7 +34,9 @@ const handleParams = z.object({ handle: z.string().min(1).max(255) });
 const CACHE = "public, max-age=30, stale-while-revalidate=300";
 const localeQuery = z.object({ locale: z.string().max(10).optional() });
 
-export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app, { deps }) => {
+export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app, { deps: primary }) => {
+  // Catalog reads here never write, so they may use the read replica when one is configured.
+  const deps = readDeps(primary);
   async function activeStoreId(): Promise<string> {
     const store = await getInstallStore(deps.db);
     if (!store || store.status !== "active") throw new AppError("setup_required", "This shop is not open yet");

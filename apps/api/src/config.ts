@@ -8,6 +8,8 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  /** Optional streaming replica for storefront catalog reads (docs/SCALING.md). */
+  DATABASE_REPLICA_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional()),
   PUBLIC_URL: z.url().transform((u) => u.replace(/\/$/, "")),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
   REVALIDATE_SECRET: z.string().min(16).optional(),
@@ -28,6 +30,8 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true"),
+  /** Optional bearer token for GET /metrics (the endpoint is not routed by Caddy). */
+  METRICS_TOKEN: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(16).optional()),
   TRUST_PROXY: z
     .string()
     .default("true")

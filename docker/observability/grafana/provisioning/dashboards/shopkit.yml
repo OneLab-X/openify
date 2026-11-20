@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: shopkit
+    folder: Shopkit
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

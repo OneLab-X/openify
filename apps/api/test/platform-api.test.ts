@@ -160,4 +160,19 @@ describe("Admin API keys and /api/admin/v1", () => {
     await admin("PUT", "/api/admin/translations/hi/theme/strings", { fields: { "header.search": "खोजें" } });
     expect((await h.app.inject({ method: "GET", url: "/api/storefront/translations/hi/theme" })).json()).toEqual({ strings: { "header.search": "खोजें" } });
   });
+
+  it("serves probes, Prometheus metrics and request ids", async () => {
+    expect((await h.app.inject({ method: "GET", url: "/healthz" })).json()).toEqual({ ok: true });
+    expect((await h.app.inject({ method: "GET", url: "/readyz" })).json()).toEqual({ ok: true });
+    const echoed = await h.app.inject({ method: "GET", url: "/api/health", headers: { "x-request-id": "req-1234567890" } });
+    expect(echoed.headers["x-request-id"]).toBe("req-1234567890");
+    const minted = await h.app.inject({ method: "GET", url: "/api/health", headers: { "x-request-id": "bad id with spaces" } });
+    expect(minted.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+    await h.app.inject({ method: "GET", url: "/api/storefront/products" });
+    const text = (await h.app.inject({ method: "GET", url: "/metrics" })).body;
+    expect(text).toContain("# TYPE shopkit_http_requests_total counter");
+    expect(text).toMatch(/shopkit_http_requests_total\{method="GET",route="\/api\/storefront\/products",status="200"\} \d+/);
+    expect(text).toContain("shopkit_http_request_duration_seconds_bucket");
+    expect(text).toMatch(/shopkit_outbox_pending \d+/);
+  });
 });

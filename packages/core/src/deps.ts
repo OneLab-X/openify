@@ -14,6 +14,11 @@ export interface Logger {
 /** Everything core services need. Built once per process by apps/api and apps/worker. */
 export interface CoreDeps {
   db: Db;
+  /**
+   * Optional read replica (Phase 6 scaling): storefront catalog reads (products, collections,
+   * search, facets, pages) use it; anything that writes or must see its own writes uses `db`.
+   */
+  readDb?: Db;
   redis: Redis;
   keyring: Keyring;
   registry: ProviderRegistry;
@@ -41,3 +46,6 @@ export interface Actor {
 
 export const now = (deps: Pick<CoreDeps, "now">) => (deps.now ? deps.now() : new Date());
 export const SYSTEM: Actor = { type: "system" };
+
+/** Deps whose `db` is the read replica when one is configured (read-only code paths only). */
+export const readDeps = <T extends CoreDeps>(deps: T): T => (deps.readDb ? { ...deps, db: deps.readDb } : deps);
