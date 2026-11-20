@@ -1,5 +1,6 @@
 import { globalSettings, themeStyle } from "@shopkit/theme-default";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Analytics, ConsentSettingsLink } from "@/components/Analytics";
@@ -29,7 +30,9 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Every page reads the live theme and store at request time (cached by tag, never baked into the build).
   await connection();
-  const [{ store }, theme, analytics, preview] = await Promise.all([getStore(), getTheme("layout"), getAnalyticsConfig(), previewToken()]);
+  const [{ store }, theme, analytics, preview, h] = await Promise.all([getStore(), getTheme("layout"), getAnalyticsConfig(), previewToken(), headers()]);
+  // CSP nonce from proxy.ts: Next applies it to its own scripts; analytics snippets get it here.
+  const nonce = h.get("x-nonce") ?? undefined;
   const settings = globalSettings(theme?.settings, store?.brand ?? {});
   const needsConsent = analytics.consentBanner && analytics.providers.some((p) => p.requiresConsent);
   return (
@@ -37,7 +40,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="sk-theme flex min-h-screen flex-col antialiased" style={themeStyle(settings)}>
         {children}
         {needsConsent ? <ConsentSettingsLink /> : null}
-        {store ? <Analytics providers={analytics.providers} banner={analytics.consentBanner} /> : null}
+        {store ? <Analytics providers={analytics.providers} banner={analytics.consentBanner} nonce={nonce} /> : null}
         {preview ? <PreviewBridge /> : null}
       </body>
     </html>
