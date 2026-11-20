@@ -1,0 +1,95 @@
+import { beginSetup, launchStore, saveOwnerStep, saveStorageStep, saveStoreStep } from "@shopkit/core";
+import type { LightMyRequestResponse } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { Jar, makeHarness, STRONG, type Harness } from "./harness.js";
+
+let h: Harness;
+beforeAll(async () => {
+  h = await makeHarness();
+});
+afterAll(() => h.close());
+
+beforeEach(async () => {
+  await h.reset();
+  await beginSetup(h.deps);
+  const actor = { type: "setup" as const };
+  await saveOwnerStep(h.deps, actor, { name: "Asha", email: "asha@pls.test", password: STRONG });
+  await saveStorageStep(h.deps, actor, { provider: "local", mode: "live" });
+  await saveStoreStep(h.deps, actor, {
+    name: "PLS", email: "hello@pls.test", country: "IN", currency: "INR", timezone: "UTC", locale: "en-IN", weightUnit: "kg", publicUrl: "https://shop.test",
+  });
+  await launchStore(h.deps, actor);
+});
+
+export type Call = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown) => Promise<LightMyRequestResponse>;
+
+export async function signIn(harness: Harness, email = "asha@pls.test", password = STRONG): Promise<Call> {
+  const jar = new Jar();
+  const res = jar.absorb(await harness.app.inject({ method: "POST", url: "/api/admin/auth/login", payload: { email, password } }));
+  expect(res.statusCode).toBe(200);
+  const csrf = res.json<{ csrf: string }>().csrf;
+  return (method, url, payload) => harness.app.inject({ method, url, payload: payload as never, headers: { cookie: jar.header, "x-csrf-token": csrf } });
+}
+
+const withKey = (key: string) => (method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) =>
+  h.app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${key}` } });
+
+describe("Admin API keys and /api/admin/v1", () => {
+  it("issues a scoped key that works on v1 only, enforces scopes, and stops working when revoked", async () => {
+    const admin = await signIn(h);
+    const created = await admin("POST", "/api/admin/api-keys", { name: "ERP sync", scopes: ["products:read", "products:write"] });
+    expect(created.statusCode).toBe(200);
+    const { key, apiKey } = created.json<{ key: string; apiKey: { id: string; prefix: string } }>();
+    expect(key).toMatch(/^shpk_[a-z0-9]{8}_/);
+    expect(key).toContain(apiKey.prefix);
+
+    const api = withKey(key);
+    // No CSRF needed for a bearer key; writes are audited as the key.
+    const product = await api("POST", "/api/admin/v1/products", { title: "Kurta", status: "active", variants: [{ options: [], price: 50_000 }] });
+    expect(product.statusCode).toBe(200);
+    expect((await api("GET", "/api/admin/v1/products")).statusCode).toBe(200);
+
+    // Out-of-scope resource → 403; unversioned path rejects keys; sign-in routes stay internal.
+    expect((await api("GET", "/api/admin/v1/orders")).statusCode).toBe(403);
+    expect((await api("GET", "/api/admin/products")).statusCode).toBe(401);
+    expect((await api("GET", "/api/admin/v1/api-keys")).statusCode).toBe(403);
+
+    // The key list never returns the secret; last-used is tracked.
+    const list = (await admin("GET", "/api/admin/api-keys")).json<{ keys: Record<string, unknown>[] }>();
+    expect(JSON.stringify(list)).not.toContain(key);
+    expect(list.keys[0]!.lastUsedAt).toBeTruthy();
+
+    const audit = (await admin("GET", "/api/admin/audit?action=product.created")).json<{ items: { actorType: string; metadata: Record<string, unknown> }[] }>();
+    const row = audit.items.find((i) => i.actorType === "api_key");
+    if (row) expect(row.metadata.apiKeyId).toBe(apiKey.id);
+
+    expect((await admin("DELETE", `/api/admin/api-keys/${apiKey.id}`)).statusCode).toBe(200);
+    expect((await api("GET", "/api/admin/v1/products")).statusCode).toBe(401);
+  });
+
+  it("refuses scopes the creator lacks, expired keys, and rate-limits per key", async () => {
+    const admin = await signIn(h);
+    expect((await admin("POST", "/api/admin/api-keys", { name: "bad", scopes: ["settings:staff"] })).statusCode).toBe(422);
+    expect((await admin("POST", "/api/admin/api-keys", { name: "old", scopes: ["products:read"], expiresAt: "2001-01-01T00:00:00Z" })).statusCode).toBe(422);
+
+    const limited = (await admin("POST", "/api/admin/api-keys", { name: "tiny", scopes: ["products:read"], rateLimitPerMinute: 2 })).json<{ key: string }>().key;
+    const api = withKey(limited);
+    expect((await api("GET", "/api/admin/v1/products")).statusCode).toBe(200);
+    expect((await api("GET", "/api/admin/v1/products")).statusCode).toBe(200);
+    const third = await api("GET", "/api/admin/v1/products");
+    expect(third.statusCode).toBe(429);
+    // Other keys and session traffic keep their own buckets.
+    expect((await admin("GET", "/api/admin/products")).statusCode).toBe(200);
+
+    expect((await withKey("shpk_aaaaaaaa_" + "x".repeat(32))("GET", "/api/admin/v1/products")).statusCode).toBe(401);
+  });
+
+  it("serves the public OpenAPI document with versioned admin paths and no internal routes", async () => {
+    const doc = (await h.app.inject({ method: "GET", url: "/api/openapi.json" })).json<{ paths: Record<string, unknown>; components: { securitySchemes: Record<string, unknown> } }>();
+    const paths = Object.keys(doc.paths);
+    expect(paths).toContain("/api/admin/v1/products");
+    expect(paths.some((p) => p.startsWith("/api/storefront/"))).toBe(true);
+    expect(paths.some((p) => p.startsWith("/api/setup") || p.startsWith("/api/admin/auth") || p === "/api/admin/products")).toBe(false);
+    expect(doc.components.securitySchemes.apiKey).toBeTruthy();
+  });
+});

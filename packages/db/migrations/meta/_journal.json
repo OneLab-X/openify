@@ -43,6 +43,13 @@
       "when": 1795151330756,
       "tag": "0005_content",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795159636276,
+      "tag": "0006_api_key_limits",
+      "breakpoints": true
     }
   ]
 }

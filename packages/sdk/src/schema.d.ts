@@ -2884,6 +2884,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listApiKeys"];
+        put?: never;
+        post: operations["createApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revokeApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3093,7 +3125,7 @@ export interface components {
             staff: components["schemas"]["StaffInput"];
             store: components["schemas"]["StoreInput"];
             csrf: string;
-            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read" | "*")[];
+            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read" | "*")[];
         };
         StorefrontStoreInput: {
             setupRequired: boolean;
@@ -3120,6 +3152,20 @@ export interface components {
                     country?: string;
                 };
             } | null;
+        };
+        ApiKeyInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            prefix: string;
+            scopes: string[];
+            rateLimitPerMinute: number;
+            createdBy: string | null;
+            lastUsedAt: unknown | null;
+            lastUsedIp: string | null;
+            expiresAt: unknown | null;
+            revokedAt: unknown | null;
+            createdAt: unknown;
         };
         MediaInput: {
             /** Format: uuid */
@@ -5005,7 +5051,7 @@ export interface components {
             staff: components["schemas"]["Staff"];
             store: components["schemas"]["Store"];
             csrf: string;
-            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read" | "*")[];
+            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read" | "*")[];
         };
         StorefrontStore: {
             setupRequired: boolean;
@@ -5032,6 +5078,21 @@ export interface components {
                     country?: string;
                 };
             } | null;
+        };
+        ApiKey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            prefix: string;
+            scopes: string[];
+            rateLimitPerMinute: number;
+            createdBy: string | null;
+            lastUsedAt: string | null;
+            lastUsedIp: string | null;
+            expiresAt: string | null;
+            revokedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         Media: {
             /** Format: uuid */
@@ -21879,7 +21940,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read")[];
+                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read")[];
                 };
             };
         };
@@ -22000,7 +22061,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read")[];
+                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read")[];
                 };
             };
         };
@@ -32283,6 +32344,267 @@ export interface operations {
                         ok: true;
                         received: number;
                         applied: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listApiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        keys: components["schemas"]["ApiKey"][];
+                        scopes: string[];
+                    };
+                };
+            };
+        };
+    };
+    createApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    scopes: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:backups" | "settings:imports" | "audit:read")[];
+                    expiresAt?: unknown | null;
+                    /** @default 120 */
+                    rateLimitPerMinute?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        apiKey: components["schemas"]["ApiKey"];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
                     };
                 };
             };

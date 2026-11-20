@@ -26,7 +26,10 @@ export interface CoreDeps {
 /** Who performed an action, for audit logs. */
 export interface Actor {
   type: "staff" | "setup" | "system" | "api_key";
+  /** Staff id (for an API key: the staff member who created it). */
   id?: string | null;
+  /** Set when the request was made with an Admin API key. */
+  apiKeyId?: string | null;
   ip?: string | null;
   userAgent?: string | null;
 }

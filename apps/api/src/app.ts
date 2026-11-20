@@ -3,13 +3,16 @@ import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
-import { MAX_UPLOAD_BYTES } from "@shopkit/core";
+import { API_KEY_PATTERN, apiKeyRateLimit, MAX_UPLOAD_BYTES } from "@shopkit/core";
 import { safeEqual } from "@shopkit/crypto";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { jsonSchemaTransform, jsonSchemaTransformObject, serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod";
 import type { Config } from "./config.js";
 import type { AppDeps } from "./deps.js";
 import { registerErrorHandler } from "./plugins/errors.js";
+import { rewriteVersionedUrl } from "./plugins/auth.js";
+import { publicSpec } from "./public-spec.js";
+import { platformRoutes } from "./routes/platform.js";
 import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { catalogRoutes } from "./routes/catalog.js";
@@ -34,6 +37,8 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
     ...(opts.logger ? { loggerInstance: opts.logger } : { logger: false }),
     trustProxy: config.TRUST_PROXY,
     bodyLimit: 1024 * 1024,
+    // `/api/admin/v1/*` (the public, versioned Admin API) is served by the admin routes.
+    rewriteUrl: (raw) => rewriteVersionedUrl(raw as never),
   }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
@@ -42,9 +47,24 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
 
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 5 } });
+  // Per-key limits are looked up by key prefix and cached briefly in this process.
+  const keyLimits = new Map<string, { limit: number; at: number }>();
+  const limitFor = async (prefix: string) => {
+    const hit = keyLimits.get(prefix);
+    if (hit && Date.now() - hit.at < 60_000) return hit.limit;
+    const limit = (await apiKeyRateLimit(deps, prefix).catch(() => null)) ?? 60;
+    keyLimits.set(prefix, { limit, at: Date.now() });
+    return limit;
+  };
   await app.register(rateLimit, {
     global: true,
-    max: 600,
+    // Per IP for browsers and the storefront; per key for Admin API keys (SPEC §10).
+    keyGenerator: (req) => {
+      const auth = req.headers.authorization;
+      const m = typeof auth === "string" && auth.startsWith("Bearer ") ? API_KEY_PATTERN.exec(auth.slice(7).trim()) : null;
+      return m ? `key:${m[1]}` : req.ip;
+    },
+    max: async (_req, key) => (key.startsWith("key:") ? limitFor(key.slice(4)) : 600),
     timeWindow: "1 minute",
     redis: deps.redis,
     nameSpace: "sk:rl:",
@@ -52,7 +72,7 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
     // Health checks, and the storefront's server-side rendering (one container IP for every
     // shopper) when it proves itself with the shared REVALIDATE_SECRET.
     allowList: (req) => {
-      if (req.url === "/api/health" || req.url === "/api/ready") return true;
+      if (req.url === "/api/health" || req.url === "/api/ready" || req.url === "/healthz" || req.url === "/readyz" || req.url === "/metrics") return true;
       const internal = req.headers["x-shopkit-internal"];
       return !!config.REVALIDATE_SECRET && typeof internal === "string" && safeEqual(internal, config.REVALIDATE_SECRET);
     },
@@ -68,7 +88,10 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
     transform: jsonSchemaTransform,
     transformObject: jsonSchemaTransformObject,
   });
-  if (opts.docsUi !== false) await app.register(swaggerUi, { routePrefix: "/api/docs" });
+  if (opts.docsUi !== false) {
+    await app.register(swaggerUi, { routePrefix: "/api/docs", transformSpecification: (spec) => publicSpec(spec as never) as never });
+  }
+  app.get("/api/openapi.json", { schema: { hide: true } }, () => publicSpec(app.swagger() as never));
 
   await app.register(healthRoutes, { prefix: "/api", deps });
   await app.register(setupRoutes, { prefix: "/api/setup", deps, config });
@@ -83,6 +106,7 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
   await app.register(storefrontRoutes, { prefix: "/api/storefront", deps });
   await app.register(storefrontCommerceRoutes, { prefix: "/api/storefront", deps, config });
   await app.register(webhookRoutes, { prefix: "/api/webhooks", deps });
+  await app.register(platformRoutes, { prefix: "/api/admin", deps });
   await app.register(mediaRoutes, { deps });
 
   return app;

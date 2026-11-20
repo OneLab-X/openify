@@ -20,7 +20,7 @@ export async function writeAudit(db: Executor, actor: Actor, entry: AuditEntry):
     resourceId: entry.resourceId ?? null,
     ip: actor.ip ?? null,
     userAgent: actor.userAgent?.slice(0, 500) ?? null,
-    metadata: entry.metadata ?? {},
+    metadata: actor.apiKeyId ? { ...entry.metadata, apiKeyId: actor.apiKeyId } : (entry.metadata ?? {}),
   });
 }
 
