@@ -181,7 +181,7 @@ function shopifyBaseUrl(deps: Pick<CoreDeps, "allowPrivateUrls">, domain: string
 }
 
 type Json = Record<string, unknown>;
-const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
+const str = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" || typeof v === "bigint" ? String(v) : "");
 
 /** GETs every page of a Shopify list endpoint (cursor pagination via the Link header). */
 async function* shopifyPages(base: string, token: string, path: string, key: string): AsyncGenerator<Json[]> {
@@ -477,7 +477,7 @@ const slug = (s: string) =>
  * variant; variable products take their "variation" rows (Parent = id:<ID> or the parent SKU).
  */
 export function parseWooCommerceCsv(data: Buffer | string, currency: string): { products: ParsedProduct[]; errors: JobError[] } {
-  const rows = parse(data, { columns: true, bom: true, skip_empty_lines: true, relax_column_count: true }) as Record<string, string>[];
+  const rows = parse<Record<string, string>>(data, { columns: true, bom: true, skip_empty_lines: true, relax_column_count: true });
   if (rows.length && !("Type" in rows[0]!) && !("Name" in rows[0]!)) throw new AppError("validation_failed", "This is not a WooCommerce product export (missing Type/Name columns)");
   const digits = currencyDigits(currency);
   const errors: JobError[] = [];
