@@ -8,6 +8,7 @@
  * set RATE_LIMIT_PER_IP=100000 for the api (docker-compose.e2e.yml does). Targets are the
  * thresholds below and are documented in docs/SCALING.md.
  */
+/* global __ENV, __VU, __ITER */
 import http from "k6/http";
 import { check, group, sleep } from "k6";
 import { Rate, Trend } from "k6/metrics";
