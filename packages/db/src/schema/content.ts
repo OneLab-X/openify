@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid, date } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, date } from "drizzle-orm/pg-core";
 import { citext, createdAt, pk, updatedAt } from "./columns.js";
 import { staffUsers } from "./staff.js";
 import { stores } from "./stores.js";
@@ -209,4 +209,22 @@ export const analyticsEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("analytics_events_store_day_idx").on(t.storeId, t.day, t.name)],
+);
+
+/**
+ * Storefront translations (Phase 6 markets groundwork): per-locale overrides of product,
+ * collection and page fields, and of theme strings (resource type "theme", id "strings").
+ */
+export const translations = pgTable(
+  "translations",
+  {
+    storeId: storeRef(),
+    locale: text().notNull(),
+    resourceType: text().$type<"product" | "collection" | "page" | "theme">().notNull(),
+    resourceId: text().notNull(),
+    field: text().notNull(),
+    value: text().notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.locale, t.resourceType, t.resourceId, t.field] })],
 );

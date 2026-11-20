@@ -45,6 +45,15 @@ export const SETTINGS = {
   }),
   /** Staff security (Phase 4): require every staff member to use two-factor sign-in. */
   "security.config": z.object({ requireTwoFactor: z.boolean() }),
+  /**
+   * Markets groundwork (Phase 6): extra display currencies with manual rates (units of that
+   * currency per 1 unit of the store currency) and extra storefront locales. Checkout always
+   * charges the store currency.
+   */
+  "markets.config": z.object({
+    currencies: z.array(z.object({ code: z.string().regex(/^[A-Z]{3}$/), rate: z.number().positive().max(1_000_000) })).max(50),
+    locales: z.array(z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/)).max(30),
+  }),
   /** Per-template overrides edited in Settings → Notifications. */
   "notifications.templates": z.record(
     z.string(),
@@ -65,6 +74,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "notifications.config": { abandonedCheckoutEnabled: true, abandonedCheckoutDelayMinutes: 60, merchantEmails: [], alertNewOrder: true, alertPaidOrder: true },
   "notifications.templates": {},
   "security.config": { requireTwoFactor: false },
+  "markets.config": { currencies: [], locales: [] },
 };
 
 export async function getSetting<K extends SettingKey>(db: Executor, storeId: string, key: K): Promise<SettingValue<K>> {

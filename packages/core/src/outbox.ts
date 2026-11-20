@@ -38,6 +38,7 @@ export const OUTBOX_EVENT_TYPES = [
   "backup.requested",
   "backup.failed",
   "import.finished",
+  "translation.updated",
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

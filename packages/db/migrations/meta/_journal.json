@@ -71,6 +71,13 @@
       "when": 1795169860300,
       "tag": "0009_import_refs",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795170234478,
+      "tag": "0010_translations",
+      "breakpoints": true
     }
   ]
 }

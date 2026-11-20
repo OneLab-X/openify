@@ -139,4 +139,25 @@ describe("Admin API keys and /api/admin/v1", () => {
       server.close();
     }
   });
+
+  it("markets: display currencies, translated catalog text and theme strings", async () => {
+    const admin = await signIn(h);
+    expect((await admin("PUT", "/api/admin/settings/markets.config", { value: { currencies: [{ code: "USD", rate: 0.012 }], locales: ["hi"] } })).statusCode).toBe(200);
+    expect((await h.app.inject({ method: "GET", url: "/api/storefront/markets" })).json()).toEqual({
+      currency: "INR",
+      currencies: [{ code: "INR", rate: 1 }, { code: "USD", rate: 0.012 }],
+      locale: "en-IN",
+      locales: ["en-IN", "hi"],
+    });
+    const p = (await admin("POST", "/api/admin/products", { title: "Kurta", handle: "kurta", status: "active", variants: [{ options: [], price: 100_000 }] })).json<{ id: string }>();
+    const saved = await admin("PUT", `/api/admin/translations/hi/product/${p.id}`, { fields: { title: "कुर्ता" } });
+    expect(saved.json()).toEqual({ fields: { title: "कुर्ता" } });
+    expect((await admin("PUT", `/api/admin/translations/hi/product/${p.id}`, { fields: { price: "1" } })).statusCode).toBe(422);
+    expect((await h.app.inject({ method: "GET", url: "/api/storefront/products/kurta?locale=hi" })).json()).toMatchObject({ title: "कुर्ता" });
+    expect((await h.app.inject({ method: "GET", url: "/api/storefront/products/kurta" })).json()).toMatchObject({ title: "Kurta" });
+    const list = (await h.app.inject({ method: "GET", url: "/api/storefront/products?locale=hi" })).json<{ items: { title: string }[] }>();
+    expect(list.items[0]!.title).toBe("कुर्ता");
+    await admin("PUT", "/api/admin/translations/hi/theme/strings", { fields: { "header.search": "खोजें" } });
+    expect((await h.app.inject({ method: "GET", url: "/api/storefront/translations/hi/theme" })).json()).toEqual({ strings: { "header.search": "खोजें" } });
+  });
 });

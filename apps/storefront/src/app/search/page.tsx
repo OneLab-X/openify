@@ -3,7 +3,8 @@ import { ThemeShell } from "@/components/ThemeShell";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ProductGrid } from "@/components/ProductGrid";
-import { getStore, one, search } from "@/lib";
+import { getStore, one } from "@/lib";
+import { search } from "@/lib/market";
 
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
 

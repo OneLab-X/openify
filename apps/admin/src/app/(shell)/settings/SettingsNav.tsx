@@ -13,6 +13,7 @@ const ITEMS = [
   ["analytics", "Analytics"],
   ["shipping", "Shipping & taxes"],
   ["staff", "Staff & security"],
+  ["markets", "Markets & languages"],
   ["api", "API & webhooks"],
   ["apps", "Apps"],
   ["imports", "Imports"],

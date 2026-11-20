@@ -1,4 +1,7 @@
 import {
+  translateAll,
+  marketsView,
+  themeStrings,
   AppError,
   getInstallStore,
   getStorefrontCollection,
@@ -28,6 +31,7 @@ const tags = ["storefront"];
 const handleParams = z.object({ handle: z.string().min(1).max(255) });
 /** Public catalog reads: short browser/CDN cache; the storefront's own cache is tag-revalidated. */
 const CACHE = "public, max-age=30, stale-while-revalidate=300";
+const localeQuery = z.object({ locale: z.string().max(10).optional() });
 
 export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app, { deps }) => {
   async function activeStoreId(): Promise<string> {
@@ -68,20 +72,22 @@ export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async 
     "/products",
     { schema: { tags, operationId: "listStorefrontProducts", querystring: storefrontListQuerySchema, response: { 200: productPageSchema, ...errorResponses } } },
     async (req, reply) => {
-      const result = await listStorefrontProducts(deps, await activeStoreId(), req.query);
+      const storeId = await activeStoreId();
+      const result = await listStorefrontProducts(deps, storeId, req.query);
       cache(reply);
-      return result;
+      return { ...result, items: await translateAll(deps, storeId, req.query.locale, "product", result.items) };
     },
   );
 
   app.get(
     "/products/:handle",
-    { schema: { tags, operationId: "getStorefrontProduct", params: handleParams, response: { 200: storefrontProductSchema, ...errorResponses } } },
+    { schema: { tags, operationId: "getStorefrontProduct", params: handleParams, querystring: localeQuery, response: { 200: storefrontProductSchema, ...errorResponses } } },
     async (req, reply) => {
-      const product = await getStorefrontProduct(deps, await activeStoreId(), req.params.handle.toLowerCase());
+      const storeId = await activeStoreId();
+      const product = await getStorefrontProduct(deps, storeId, req.params.handle.toLowerCase());
       if (!product) throw new AppError("not_found", "Product not found");
       cache(reply);
-      return product;
+      return (await translateAll(deps, storeId, req.query.locale, "product", [product]))[0]!;
     },
   );
 
@@ -104,12 +110,13 @@ export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async 
 
   app.get(
     "/collections/:handle",
-    { schema: { tags, operationId: "getStorefrontCollection", params: handleParams, response: { 200: storefrontCollectionSchema, ...errorResponses } } },
+    { schema: { tags, operationId: "getStorefrontCollection", params: handleParams, querystring: localeQuery, response: { 200: storefrontCollectionSchema, ...errorResponses } } },
     async (req, reply) => {
-      const collection = await getStorefrontCollection(deps, await activeStoreId(), req.params.handle.toLowerCase());
+      const storeId = await activeStoreId();
+      const collection = await getStorefrontCollection(deps, storeId, req.params.handle.toLowerCase());
       if (!collection) throw new AppError("not_found", "Collection not found");
       cache(reply);
-      return collection;
+      return (await translateAll(deps, storeId, req.query.locale, "collection", [collection]))[0]!;
     },
   );
 
@@ -130,7 +137,7 @@ export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async 
       if (!collection) throw new AppError("not_found", "Collection not found");
       const result = await listStorefrontProducts(deps, storeId, req.query, { id: collection.id, sortOrder: collection.sortOrder });
       cache(reply);
-      return result;
+      return { ...result, items: await translateAll(deps, storeId, req.query.locale, "product", result.items) };
     },
   );
 
@@ -173,6 +180,31 @@ export const storefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async 
       const result = await searchStorefront(deps, await activeStoreId(), req.query.q, { limit: req.query.limit, cursor: req.query.cursor });
       cache(reply);
       return result;
+    },
+  );
+
+  // Markets groundwork: display currencies (manual rates) and storefront locales.
+  app.get(
+    "/markets",
+    {
+      schema: {
+        tags,
+        operationId: "getStorefrontMarkets",
+        response: { 200: z.object({ currency: z.string(), currencies: z.array(z.object({ code: z.string(), rate: z.number() })), locale: z.string(), locales: z.array(z.string()) }), ...errorResponses },
+      },
+    },
+    async (_req, reply) => {
+      cache(reply);
+      return marketsView(deps, await activeStoreId());
+    },
+  );
+
+  app.get(
+    "/translations/:locale/theme",
+    { schema: { tags, operationId: "getThemeStrings", params: z.object({ locale: z.string().max(10) }), response: { 200: z.object({ strings: z.record(z.string(), z.string()) }), ...errorResponses } } },
+    async (req, reply) => {
+      cache(reply);
+      return { strings: await themeStrings(deps, await activeStoreId(), req.params.locale) };
     },
   );
 };

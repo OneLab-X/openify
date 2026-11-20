@@ -2,7 +2,8 @@ import { globalSettings, type ThemeContext, type ThemeData, type ThemeImage, typ
 import type { TemplateName } from "@shopkit/theme-sdk";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { content, getCollection, getProduct, getStore, listCollectionProducts, listProducts, type Media, type ProductCard } from "./index";
+import { content, getStore, type Media, type ProductCard } from "./index";
+import { getCollection, getProduct, listCollectionProducts, listProducts, themeStrings } from "./market";
 
 export const PREVIEW_COOKIE = "sk_preview";
 
@@ -73,7 +74,7 @@ const data: ThemeData = {
 
 /** Everything a page needs to render the theme around its own content. */
 export async function themeContext(template: TemplateName, slots: ThemeContext["slots"], main?: React.ReactNode) {
-  const [theme, { store }] = await Promise.all([getTheme(template), getStore()]);
+  const [theme, { store }, strings] = await Promise.all([getTheme(template), getStore(), themeStrings()]);
   if (!theme || !store) return null;
   const ctx: ThemeContext = {
     store: { name: store.name, logo: store.logoUrl ? { url: store.logoUrl, alt: store.name } : null, locale: store.locale ?? "en", currency: store.currency ?? "USD" },
@@ -81,6 +82,7 @@ export async function themeContext(template: TemplateName, slots: ThemeContext["
     data,
     template,
     slots,
+    t: (key, fallback) => strings[key] ?? fallback,
     ...(main ? { main } : {}),
   };
   return { ctx, theme };

@@ -1,4 +1,5 @@
 import {
+  translateAll,
   AppError,
   analyticsConfig,
   articleInput,
@@ -229,11 +230,12 @@ export const contentStorefrontRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> =
     },
   );
 
-  app.get("/pages/:handle", { schema: { tags, operationId: "getStorefrontPage", params: z.object({ handle }), response: { 200: storefrontPageSchema, ...errorResponses } } }, async (req, reply) => {
-    const p = await storefrontPage(deps.db, await storeId(), req.params.handle, "page");
+  app.get("/pages/:handle", { schema: { tags, operationId: "getStorefrontPage", params: z.object({ handle }), querystring: z.object({ locale: z.string().max(10).optional() }), response: { 200: storefrontPageSchema, ...errorResponses } } }, async (req, reply) => {
+    const sid = await storeId();
+    const p = await storefrontPage(deps.db, sid, req.params.handle, "page");
     if (!p) throw notFound();
     cache(reply);
-    return p;
+    return (await translateAll(deps, sid, req.query.locale, "page", [p]))[0]!;
   });
   app.get("/policies", { schema: { tags, operationId: "listStorefrontPolicies", response: { 200: z.object({ items: z.array(z.object({ title: z.string(), url: z.string() })) }), ...errorResponses } } }, async (_req, reply) => {
     cache(reply);

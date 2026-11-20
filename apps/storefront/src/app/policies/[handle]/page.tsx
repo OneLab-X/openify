@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFoundOrRedirect } from "@/lib/not-found";
 import { connection } from "next/server";
 import { ThemeShell } from "@/components/ThemeShell";
-import { getPage, getStore } from "@/lib";
+import { getStore } from "@/lib";
+import { getPage } from "@/lib/market";
 import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ handle: string }> };

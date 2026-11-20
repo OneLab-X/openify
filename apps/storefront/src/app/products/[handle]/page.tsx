@@ -5,7 +5,8 @@ import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { ThemeShell } from "@/components/ThemeShell";
-import { getProduct, getStore } from "@/lib";
+import { getStore } from "@/lib";
+import { getProduct } from "@/lib/market";
 import { breadcrumbLd, graph, pageMetadata, productLd, textFromHtml } from "@/lib/seo";
 import { ProductView } from "./ProductView";
 

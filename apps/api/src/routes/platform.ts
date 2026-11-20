@@ -19,6 +19,11 @@ import {
   shopifyImportInput,
   startShopifyImport,
   startWooCommerceImport,
+  saveTranslations,
+  loadTranslations,
+  translationInput,
+  TRANSLATABLE_FIELDS,
+  enqueueEvent,
 } from "@shopkit/core";
 import { jobSchema } from "../schemas-catalog.js";
 import { readUpload } from "./uploads.js";
@@ -196,5 +201,31 @@ export const platformRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (a
     "/imports/woocommerce",
     { onRequest: requireStaff(deps, "settings:imports"), schema: { tags, operationId: "startWooCommerceImport", consumes: ["multipart/form-data"], response: { 200: jobSchema, ...errorResponses } } },
     async (req) => startWooCommerceImport(deps, actorOf(req), req.staff!.storeId, await readUpload(req, "The CSV must be 20 MB or smaller")),
+  );
+
+  // ── Translations (markets groundwork) ──────────────────────────────────────
+  const translationParams = z.object({ locale: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/), resourceType: z.enum(["product", "collection", "page", "theme"]), resourceId: z.string().min(1).max(100) });
+  app.get(
+    "/translations/:locale/:resourceType/:resourceId",
+    {
+      onRequest: requireStaff(deps, "content:write"),
+      schema: { tags, operationId: "getTranslations", params: translationParams, response: { 200: z.object({ fields: z.record(z.string(), z.string()), translatable: z.array(z.string()) }) } },
+    },
+    async (req) => ({
+      fields: (await loadTranslations(deps.db, req.staff!.storeId, req.params.locale, req.params.resourceType, [req.params.resourceId])).get(req.params.resourceId) ?? {},
+      translatable: [...TRANSLATABLE_FIELDS[req.params.resourceType]],
+    }),
+  );
+  app.put(
+    "/translations/:locale/:resourceType/:resourceId",
+    {
+      onRequest: requireStaff(deps, "content:write"),
+      schema: { tags, operationId: "saveTranslations", params: translationParams, body: translationInput, response: { 200: z.object({ fields: z.record(z.string(), z.string()) }), ...errorResponses } },
+    },
+    async (req) => {
+      const fields = await saveTranslations(deps, actorOf(req), req.staff!.storeId, req.params.locale, req.params.resourceType, req.params.resourceId, req.body);
+      await enqueueEvent(deps.db, { storeId: req.staff!.storeId, type: "translation.updated" });
+      return { fields };
+    },
   );
 };
