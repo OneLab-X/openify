@@ -64,3 +64,4 @@ export * from "./platform/webhooks.js";
 export * from "./platform/apps.js";
 export * from "./platform/importers.js";
 export * from "./platform/markets.js";
+export * from "./platform/backups.js";

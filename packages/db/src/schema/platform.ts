@@ -268,3 +268,32 @@ export const importRefs = pgTable(
   },
   (t) => [uniqueIndex("import_refs_uq").on(t.storeId, t.source, t.kind, t.externalId)],
 );
+
+export const backupStatus = pgEnum("backup_status", ["running", "completed", "failed"]);
+
+/**
+ * Backups (SPEC §14): a pg_dump (custom format, compressed) plus a media manifest, written to the
+ * active storage provider under `backups/<id>/`. Local-disk media is copied into the backup too.
+ */
+export const backups = pgTable(
+  "backups",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    trigger: text().$type<"scheduled" | "manual">().notNull(),
+    status: backupStatus().notNull().default("running"),
+    storageProvider: text().notNull(),
+    prefix: text().notNull(),
+    dbBytes: bigint({ mode: "number" }),
+    mediaCount: integer(),
+    mediaCopied: integer(),
+    fingerprint: text(),
+    error: text(),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("backups_store_idx").on(t.storeId, t.createdAt.desc())],
+);

@@ -24,6 +24,11 @@ import {
   translationInput,
   TRANSLATABLE_FIELDS,
   enqueueEvent,
+  BACKUP_FILES,
+  getBackupConfig,
+  listBackups,
+  readBackupFile,
+  requestBackup,
 } from "@shopkit/core";
 import { jobSchema } from "../schemas-catalog.js";
 import { readUpload } from "./uploads.js";
@@ -226,6 +231,57 @@ export const platformRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (a
       const fields = await saveTranslations(deps, actorOf(req), req.staff!.storeId, req.params.locale, req.params.resourceType, req.params.resourceId, req.body);
       await enqueueEvent(deps.db, { storeId: req.staff!.storeId, type: "translation.updated" });
       return { fields };
+    },
+  );
+
+  // ── Backups ────────────────────────────────────────────────────────────────
+  const backupView = z
+    .object({
+      id: z.uuid(),
+      trigger: z.string(),
+      status: z.enum(["running", "completed", "failed"]),
+      storageProvider: z.string(),
+      prefix: z.string(),
+      dbBytes: z.number().nullable(),
+      mediaCount: z.number().int().nullable(),
+      mediaCopied: z.number().int().nullable(),
+      fingerprint: z.string().nullable(),
+      error: z.string().nullable(),
+      startedAt: z.date(),
+      finishedAt: z.date().nullable(),
+      createdAt: z.date(),
+    })
+    .meta({ id: "Backup" });
+  app.get(
+    "/backups",
+    {
+      onRequest: requireStaff(deps, "settings:backups"),
+      schema: {
+        tags,
+        operationId: "listBackups",
+        response: { 200: z.object({ backups: z.array(backupView), config: z.object({ enabled: z.boolean(), intervalHours: z.number().int(), retain: z.number().int() }) }) },
+      },
+    },
+    async (req) => {
+      const rows = await listBackups(deps, req.staff!.storeId);
+      return { backups: rows.map(({ storeId: _s, ...b }) => b), config: await getBackupConfig(deps, req.staff!.storeId) };
+    },
+  );
+  app.post(
+    "/backups",
+    { onRequest: requireStaff(deps, "settings:backups"), schema: { tags, operationId: "startBackup", response: { 200: backupView, ...errorResponses } } },
+    async (req) => {
+      const { storeId: _s, ...b } = await requestBackup(deps, actorOf(req), req.staff!.storeId, "manual");
+      return b;
+    },
+  );
+  app.get(
+    "/backups/:id/files/:file",
+    { onRequest: requireStaff(deps, "settings:backups"), schema: { tags, operationId: "downloadBackupFile", params: z.object({ id: z.uuid(), file: z.enum(BACKUP_FILES) }) } },
+    async (req, reply) => {
+      const obj = await readBackupFile(deps, req.staff!.storeId, req.params.id, req.params.file);
+      reply.header("content-disposition", `attachment; filename="shopkit-${req.params.id}-${req.params.file}"`).type(req.params.file.endsWith(".json") ? "application/json" : "application/octet-stream");
+      return reply.send(obj.body);
     },
   );
 };

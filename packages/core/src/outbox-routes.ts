@@ -20,6 +20,7 @@ export const QUEUES = [
   "media-migration",
   "inventory-release",
   "abandoned-cart",
+  "backups",
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 
@@ -203,6 +204,10 @@ async function routeCore(deps: CoreDeps, event: OutboxEvent): Promise<RoutedJob[
       return ((event.payload.deliveryIds as string[] | undefined) ?? []).map((id) => ({ queue: "webhooks-out" as const, name: "deliver", data: { deliveryId: id }, jobId: `delivery-${id}` }));
     case "webhook.disabled":
       return platformAlert(deps, event, "A webhook was turned off", `Deliveries to ${String(event.payload.url)} kept failing (${String(event.payload.failures)} in a row after every retry), so the webhook was disabled. Fix the receiver, re-enable it, then replay the failed deliveries.`, "/settings/api");
+    case "backup.requested":
+      return [{ queue: "backups", name: "run", data: { backupId: event.payload.backupId }, jobId: `backup-${String(event.payload.backupId)}` }];
+    case "backup.failed":
+      return platformAlert(deps, event, "A backup failed", `Backup ${String(event.payload.backupId)} failed: ${String(event.payload.error)}. Check storage settings and the worker logs.`, "/settings/backups");
     case "translation.updated":
       return [revalidate(event, ["store", "products", "collections", "content", "theme"])];
     case "customer.created":

@@ -54,6 +54,8 @@ export const SETTINGS = {
     currencies: z.array(z.object({ code: z.string().regex(/^[A-Z]{3}$/), rate: z.number().positive().max(1_000_000) })).max(50),
     locales: z.array(z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/)).max(30),
   }),
+  /** Scheduled backups (SPEC §14): how often and how many completed backups to keep. */
+  "backups.config": z.object({ enabled: z.boolean(), intervalHours: z.number().int().min(1).max(24 * 30), retain: z.number().int().min(1).max(365) }),
   /** Per-template overrides edited in Settings → Notifications. */
   "notifications.templates": z.record(
     z.string(),
@@ -75,6 +77,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "notifications.templates": {},
   "security.config": { requireTwoFactor: false },
   "markets.config": { currencies: [], locales: [] },
+  "backups.config": { enabled: true, intervalHours: 24, retain: 7 },
 };
 
 export async function getSetting<K extends SettingKey>(db: Executor, storeId: string, key: K): Promise<SettingValue<K>> {

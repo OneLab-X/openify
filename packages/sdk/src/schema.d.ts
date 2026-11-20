@@ -3108,6 +3108,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBackups"];
+        put?: never;
+        post: operations["startBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/backups/{id}/files/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadBackupFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/apps": {
         parameters: {
             query?: never;
@@ -5228,6 +5260,23 @@ export interface components {
                 updatedAt: string;
             }[];
         };
+        BackupInput: {
+            /** Format: uuid */
+            id: string;
+            trigger: string;
+            /** @enum {string} */
+            status: "running" | "completed" | "failed";
+            storageProvider: string;
+            prefix: string;
+            dbBytes: number | null;
+            mediaCount: number | null;
+            mediaCopied: number | null;
+            fingerprint: string | null;
+            error: string | null;
+            startedAt: unknown;
+            finishedAt: unknown | null;
+            createdAt: unknown;
+        };
         Media: {
             /** Format: uuid */
             id: string;
@@ -7235,6 +7284,25 @@ export interface components {
                 path: string;
                 updatedAt: string;
             }[];
+        };
+        Backup: {
+            /** Format: uuid */
+            id: string;
+            trigger: string;
+            /** @enum {string} */
+            status: "running" | "completed" | "failed";
+            storageProvider: string;
+            prefix: string;
+            dbBytes: number | null;
+            mediaCount: number | null;
+            mediaCopied: number | null;
+            fingerprint: string | null;
+            error: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            finishedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: never;
@@ -10559,7 +10627,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "storage.active" | "email.active" | "analytics.consentBanner" | "payments.mode" | "shipping.defaults" | "tax.config" | "checkout.config" | "notifications.config" | "security.config" | "markets.config" | "notifications.templates";
+                key: "storage.active" | "email.active" | "analytics.consentBanner" | "payments.mode" | "shipping.defaults" | "tax.config" | "checkout.config" | "notifications.config" | "security.config" | "markets.config" | "backups.config" | "notifications.templates";
             };
             cookie?: never;
         };
@@ -34666,6 +34734,164 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Error"];
                 };
+            };
+        };
+    };
+    listBackups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        backups: components["schemas"]["Backup"][];
+                        config: {
+                            enabled: boolean;
+                            intervalHours: number;
+                            retain: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    startBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backup"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    downloadBackupFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: "db.dump" | "manifest.json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

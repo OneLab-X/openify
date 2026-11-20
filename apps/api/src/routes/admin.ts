@@ -63,6 +63,7 @@ const SETTING_PERMISSION: Record<keyof typeof SETTINGS, Permission> = {
   "notifications.config": "settings:email",
   "notifications.templates": "settings:email",
   "markets.config": "settings:general",
+  "backups.config": "settings:backups",
 };
 
 export const adminRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app, { deps }) => {

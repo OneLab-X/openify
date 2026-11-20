@@ -18,6 +18,8 @@ import {
   AppHost,
   deliverWebhook,
   fanOutWebhooks,
+  runBackup,
+  scheduleDueBackup,
   WEBHOOK_ATTEMPTS,
   WEBHOOK_BACKOFF_MS,
   type CoreDeps,
@@ -77,7 +79,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
   const queue = (name: QueueName) => {
     let q = queues.get(name);
     if (!q) {
-      q = new Queue(name, { connection: queueConn, prefix: "sk", defaultJobOptions: name === "webhooks-out" ? webhookJobOptions(config.WEBHOOK_BACKOFF_MS) : JOB_OPTIONS });
+      q = new Queue(name, { connection: queueConn, prefix: "sk", defaultJobOptions: name === "webhooks-out" ? webhookJobOptions(config.WEBHOOK_BACKOFF_MS) : name === "backups" ? { ...JOB_OPTIONS, attempts: 2, backoff: { type: "fixed", delay: 60_000 } } : JOB_OPTIONS });
       queues.set(name, q);
     }
     return q;
@@ -103,6 +105,11 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
       const { deliveryId } = job.data as { deliveryId: string };
       const finalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       return deliverWebhook(deps, deliveryId, { finalAttempt });
+    },
+    // Backups (SPEC §14): pg_dump + media manifest; the repeatable "check" starts scheduled ones.
+    backups: async (job) => {
+      if (job.name === "check") return { started: await scheduleDueBackup(deps) };
+      return runBackup(deps, (job.data as { backupId: string }).backupId, { databaseUrl: config.DATABASE_URL });
     },
     email: async (job) => {
       const result = await deliverEmail(deps, emailJob.parse(job.data));
@@ -169,7 +176,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
       return { status: "rolled_up", days, pruned };
     },
   };
-  const concurrency: Partial<Record<QueueName, number>> = { images: config.IMAGE_CONCURRENCY, imports: 1, "media-migration": 1 };
+  const concurrency: Partial<Record<QueueName, number>> = { images: config.IMAGE_CONCURRENCY, imports: 1, "media-migration": 1, backups: 1 };
 
   const workers = (Object.entries(processors) as [QueueName, (job: Job) => Promise<unknown>][]).map(([name, fn]) => {
     const w = new Worker(name, fn, {
@@ -177,7 +184,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
       prefix: "sk",
       concurrency: concurrency[name] ?? config.WORKER_CONCURRENCY,
       // CSV imports and migrations can run for minutes; keep the lock renewed generously.
-      ...(name === "imports" || name === "media-migration" ? { lockDuration: 120_000 } : {}),
+      ...(name === "imports" || name === "media-migration" || name === "backups" ? { lockDuration: 300_000 } : {}),
     });
     w.on("failed", (job, err) =>
       logger.warn({ queue: name, jobId: job?.id, attempts: job?.attemptsMade, err: err.message }, "job failed"),
@@ -218,6 +225,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
     async scheduleRecurring() {
       await queue("abandoned-cart").upsertJobScheduler("scan", { every: config.ABANDONED_SCAN_INTERVAL_MS }, { name: "scan", data: {} });
       await queue("analytics").upsertJobScheduler("rollup", { every: config.ANALYTICS_ROLLUP_INTERVAL_MS }, { name: "rollup", data: {} });
+      await queue("backups").upsertJobScheduler("check", { every: config.BACKUP_CHECK_INTERVAL_MS }, { name: "check", data: {} });
     },
     async close() {
       await Promise.all(workers.map((w) => w.close()));
