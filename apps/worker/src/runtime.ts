@@ -111,7 +111,7 @@ export function createRuntime(config: WorkerConfig, logger: Logger, env: Record<
       if (job.name === "fanout") {
         const d = job.data as { eventId: string; storeId: string; type: string; payload: Record<string, unknown>; createdAt: string };
         const ids = await fanOutWebhooks(deps, { id: d.eventId, storeId: d.storeId, type: d.type, payload: d.payload, attempts: 0, createdAt: new Date(d.createdAt) });
-        for (const id of ids) await queue("webhooks-out").add("deliver", { deliveryId: id, ...(job.data._trace ? { _trace: job.data._trace } : {}) }, { jobId: `delivery-${id}` });
+        for (const id of ids) await queue("webhooks-out").add("deliver", { deliveryId: id, ...((job.data as { _trace?: unknown })._trace ? { _trace: (job.data as { _trace?: unknown })._trace } : {}) }, { jobId: `delivery-${id}` });
         return { deliveries: ids.length };
       }
       const { deliveryId } = job.data as { deliveryId: string };
