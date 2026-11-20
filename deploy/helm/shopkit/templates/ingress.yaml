@@ -1,0 +1,27 @@
+{{- if .Values.ingress.enabled }}
+{{- $fullname := include "shopkit.fullname" . -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}
+  labels: {{- include "shopkit.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls: {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # Same routing as the Caddyfile: /api and /media → api, /admin → admin, the rest → storefront.
+          - { path: /api, pathType: Prefix, backend: { service: { name: {{ $fullname }}-api, port: { number: 4000 } } } }
+          - { path: /media, pathType: Prefix, backend: { service: { name: {{ $fullname }}-api, port: { number: 4000 } } } }
+          - { path: /admin, pathType: Prefix, backend: { service: { name: {{ $fullname }}-admin, port: { number: 3001 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: {{ $fullname }}-storefront, port: { number: 3000 } } } }
+{{- end }}

@@ -1,0 +1,50 @@
+{{- $root := . -}}
+{{- $fullname := include "shopkit.fullname" . -}}
+{{- range $name, $port := dict "storefront" 3000 "admin" 3001 }}
+{{- $cfg := index $root.Values $name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels: {{- include "shopkit.labels" $root | nindent 4 }}
+spec:
+  {{- if not (and $cfg.autoscaling $cfg.autoscaling.enabled) }}
+  replicas: {{ $cfg.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "shopkit.selector" (dict "root" $root "component" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "shopkit.selector" (dict "root" $root "component" $name) | nindent 8 }}
+    spec:
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "shopkit.image" (dict "root" $root "name" $name) }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: {{ $port }} }]
+          env:
+            - name: API_INTERNAL_URL
+              value: http://{{ $fullname }}-api:4000
+            - name: PUBLIC_URL
+              value: {{ $root.Values.publicUrl | quote }}
+            {{- if eq $name "storefront" }}
+            - name: REVALIDATE_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "shopkit.secretName" $root }}, key: REVALIDATE_SECRET } }
+            {{- end }}
+          readinessProbe: { tcpSocket: { port: http }, periodSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: http }, periodSeconds: 15, failureThreshold: 6, initialDelaySeconds: 15 }
+          resources: {{- toYaml $cfg.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-{{ $name }}
+  labels: {{- include "shopkit.labels" $root | nindent 4 }}
+spec:
+  selector: {{- include "shopkit.selector" (dict "root" $root "component" $name) | nindent 4 }}
+  ports: [{ name: http, port: {{ $port }}, targetPort: http }]
+{{- end }}

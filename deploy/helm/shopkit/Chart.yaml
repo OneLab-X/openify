@@ -1,0 +1,8 @@
+apiVersion: v2
+name: shopkit
+description: Self-hosted Shopkit (api, worker, admin, storefront) with optional bundled PostgreSQL and Redis.
+type: application
+version: 0.6.0
+appVersion: "0.6.0"
+keywords: [ecommerce, shop, shopkit]
+home: https://github.com/OneLab-X/openify

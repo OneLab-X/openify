@@ -1,0 +1,60 @@
+{{- $fullname := include "shopkit.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-api
+  labels: {{- include "shopkit.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.api.autoscaling.enabled }}
+  replicas: {{ .Values.api.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "shopkit.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "shopkit.selector" (dict "root" . "component" "api") | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4000"
+        prometheus.io/path: /metrics
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: { fsGroup: 1000 }
+      initContainers:
+        # Forward-only migrations under an advisory lock; safe with many replicas.
+        - name: migrate
+          image: {{ include "shopkit.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "dist/cli.js", "db:migrate"]
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: {{ include "shopkit.secretName" . }}, key: DATABASE_URL } }
+      containers:
+        - name: api
+          image: {{ include "shopkit.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 4000 }]
+          env:
+            {{- include "shopkit.appEnv" . | nindent 12 }}
+            - name: PORT
+              value: "4000"
+            - name: TRUST_PROXY
+              value: "true"
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5, failureThreshold: 3 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, failureThreshold: 6, initialDelaySeconds: 10 }
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        {{- include "shopkit.dataVolume" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-api
+  labels: {{- include "shopkit.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "shopkit.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports: [{ name: http, port: 4000, targetPort: http }]

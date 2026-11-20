@@ -89,7 +89,7 @@ export async function buildApp(deps: AppDeps, config: Config, opts: BuildOptions
       const m = typeof auth === "string" && auth.startsWith("Bearer ") ? API_KEY_PATTERN.exec(auth.slice(7).trim()) : null;
       return m ? `key:${m[1]}` : req.ip;
     },
-    max: async (_req, key) => (key.startsWith("key:") ? limitFor(key.slice(4)) : 600),
+    max: async (_req, key) => (key.startsWith("key:") ? limitFor(key.slice(4)) : config.RATE_LIMIT_PER_IP),
     timeWindow: "1 minute",
     redis: deps.redis,
     nameSpace: "sk:rl:",

@@ -1,0 +1,13 @@
+Shopkit {{ .Chart.AppVersion }} is starting.
+
+1. Get the one-time setup token:
+     kubectl logs deploy/{{ include "shopkit.fullname" . }}-api | grep "setup token"
+2. Open {{ .Values.publicUrl }}/admin/setup and paste it.
+{{- if not .Values.ingress.enabled }}
+   (No ingress: try kubectl port-forward svc/{{ include "shopkit.fullname" . }}-storefront 3000 and the api/admin services.)
+{{- end }}
+
+Back up the Secret {{ include "shopkit.secretName" . }}: losing SHOPKIT_MASTER_KEY makes stored provider secrets unrecoverable.
+{{- if and (gt (int .Values.api.replicas) 1) (eq .Values.persistence.accessMode "ReadWriteOnce") }}
+WARNING: more than one api replica with a ReadWriteOnce data volume; use RWX or S3-compatible media storage.
+{{- end }}

@@ -32,6 +32,8 @@ const envSchema = z.object({
     .transform((v) => v === "true"),
   /** Optional bearer token for GET /metrics (the endpoint is not routed by Caddy). */
   METRICS_TOKEN: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(16).optional()),
+  /** Requests per minute per client IP (Admin API keys have their own per-key limit). */
+  RATE_LIMIT_PER_IP: z.coerce.number().int().min(10).default(600),
   TRUST_PROXY: z
     .string()
     .default("true")
