@@ -70,7 +70,11 @@ async function shopkit(method, path, body) {
 }
 
 async function appsScript(body) {
-  const res = await fetch(SHEET, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+  const res = await fetch(SHEET, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(body),
+  });
   const raw = await res.text();
   try {
     return JSON.parse(raw);
@@ -90,7 +94,8 @@ const slug = (s) =>
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 200);
-const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const escapeHtml = (s) =>
+  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /** PLS descriptions are plain text or simple HTML; plain text becomes paragraphs. */
 const toHtml = (s) =>
   /<\w+[^>]*>/.test(s)
@@ -110,12 +115,18 @@ export function driveDownloadUrl(url) {
 /** mongoexport output: a JSON array or JSON lines, with extended JSON ({"$date": …}, {"$numberInt": …}). */
 function readMongoExport(file) {
   const raw = readFileSync(file, "utf8").trim();
-  const docs = raw.startsWith("[") ? JSON.parse(raw) : raw.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const docs = raw.startsWith("[")
+    ? JSON.parse(raw)
+    : raw
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
   const plain = (v) => {
     if (Array.isArray(v)) return v.map(plain);
     if (v && typeof v === "object") {
       if ("$date" in v) return new Date(typeof v.$date === "object" ? Number(v.$date.$numberLong) : v.$date);
-      for (const k of ["$numberInt", "$numberLong", "$numberDouble", "$numberDecimal"]) if (k in v) return Number(v[k]);
+      for (const k of ["$numberInt", "$numberLong", "$numberDouble", "$numberDecimal"])
+        if (k in v) return Number(v[k]);
       if ("$oid" in v) return v.$oid;
       return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
     }
@@ -131,11 +142,29 @@ export function mapOrder(d) {
   const refunded = paise(d.refunded ?? 0);
   const payment = text(d.payment);
   const financialStatus =
-    payment === "paid" ? "paid" : payment === "refunded" ? "refunded" : payment === "partially_refunded" || payment === "refund_pending" ? "partially_refunded" : payment === "failed" ? "voided" : "pending";
+    payment === "paid"
+      ? "paid"
+      : payment === "refunded"
+        ? "refunded"
+        : payment === "partially_refunded" || payment === "refund_pending"
+          ? "partially_refunded"
+          : payment === "failed"
+            ? "voided"
+            : "pending";
   const status = text(d.status);
-  const fulfillmentStatus = status === "returned" ? "returned" : status === "shipped" || status === "delivered" ? "fulfilled" : "unfulfilled";
+  const fulfillmentStatus =
+    status === "returned"
+      ? "returned"
+      : status === "shipped" || status === "delivered"
+        ? "fulfilled"
+        : "unfulfilled";
   const delivery = d.delivery && typeof d.delivery === "object" ? d.delivery : null;
-  const note = [text(d.notes), delivery ? `Delivery: ${JSON.stringify(delivery)}` : "", payment ? `Payment: ${payment}` : "", text(d.razorpayPaymentId) ? `Razorpay payment ${text(d.razorpayPaymentId)}` : ""]
+  const note = [
+    text(d.notes),
+    delivery ? `Delivery: ${JSON.stringify(delivery)}` : "",
+    payment ? `Payment: ${payment}` : "",
+    text(d.razorpayPaymentId) ? `Razorpay payment ${text(d.razorpayPaymentId)}` : "",
+  ]
     .filter(Boolean)
     .join("\n");
   const [firstName, ...last] = text(d.name).split(/\s+/);
@@ -147,14 +176,31 @@ export function mapOrder(d) {
     phone: text(d.mobile) || null,
     currency: "INR",
     placedAt: (d.createdAt instanceof Date ? d.createdAt : new Date(d.createdAt ?? Date.now())).toISOString(),
-    lines: [{ title: text(d.product) || "Item", sku: text(d.productId) || null, quantity, unitPrice: Math.round(total / quantity) }],
+    lines: [
+      {
+        title: text(d.product) || "Item",
+        sku: text(d.productId) || null,
+        quantity,
+        unitPrice: Math.round(total / quantity),
+      },
+    ],
     total,
     amountRefunded: Math.min(refunded, total),
     financialStatus,
     fulfillmentStatus,
     status: status === "delivered" || status === "returned" ? "closed" : "open",
     paymentProvider: text(d.razorpayOrderId) ? "razorpay" : null,
-    shippingAddress: text(d.address) ? { firstName: firstName || null, lastName: last.join(" ") || null, line1: text(d.address), city: "", postalCode: text(d.pincode) || null, country: "IN", phone: text(d.mobile) || null } : null,
+    shippingAddress: text(d.address)
+      ? {
+          firstName: firstName || null,
+          lastName: last.join(" ") || null,
+          line1: text(d.address),
+          city: "",
+          postalCode: text(d.pincode) || null,
+          country: "IN",
+          phone: text(d.mobile) || null,
+        }
+      : null,
     note: note || null,
     tags: [text(d.category)].filter(Boolean),
   };
@@ -170,10 +216,17 @@ async function readSheet() {
     const login = await appsScript({ action: "login", username, password });
     if (!login.ok) throw new Error(login.error ?? "Login failed");
     const token = login.token;
-    const [p, a, c] = await Promise.all([appsScript({ action: "listProducts", token }), appsScript({ action: "listArtists", token }), appsScript({ action: "listCategories", token })]);
+    const [p, a, c] = await Promise.all([
+      appsScript({ action: "listProducts", token }),
+      appsScript({ action: "listArtists", token }),
+      appsScript({ action: "listCategories", token }),
+    ]);
     if (!p.ok) throw new Error(p.error ?? "listProducts failed");
     return {
-      products: p.products.map((x) => ({ ...x, images: (x.images ?? []).map((i) => (typeof i === "string" ? i : i.url)) })),
+      products: p.products.map((x) => ({
+        ...x,
+        images: (x.images ?? []).map((i) => (typeof i === "string" ? i : i.url)),
+      })),
       artists: a.ok ? a.artists : [],
       categories: c.ok ? c.categories : [],
     };
@@ -181,7 +234,11 @@ async function readSheet() {
   const res = await fetch(`${SHEET}?action=products`);
   const data = await res.json();
   if (!data.ok) throw new Error(data.error ?? "Feed failed");
-  return { products: data.products.map((x) => ({ ...x, active: true })), artists: [], categories: data.categories ?? [] };
+  return {
+    products: data.products.map((x) => ({ ...x, active: true })),
+    artists: [],
+    categories: data.categories ?? [],
+  };
 }
 
 async function upsert(resource, handle, body) {
@@ -191,10 +248,15 @@ async function upsert(resource, handle, body) {
     // Keep the existing variant (orders link to it); stock follows the sheet until cut-over.
     const current = await shopkit("GET", `/products/${found.data.id}`);
     const variantId = current.data?.variants?.[0]?.id;
-    if (variantId) body = { ...body, variants: body.variants.map((v, i) => (i === 0 ? { ...v, id: variantId } : v)) };
+    if (variantId)
+      body = { ...body, variants: body.variants.map((v, i) => (i === 0 ? { ...v, id: variantId } : v)) };
   }
-  const res = found.status === 200 ? await shopkit("PUT", `/${resource}/${found.data.id}`, body) : await shopkit("POST", `/${resource}`, body);
-  if (res.status !== 200) throw new Error(`${resource} ${handle}: ${res.status} ${JSON.stringify(res.data).slice(0, 300)}`);
+  const res =
+    found.status === 200
+      ? await shopkit("PUT", `/${resource}/${found.data.id}`, body)
+      : await shopkit("POST", `/${resource}`, body);
+  if (res.status !== 200)
+    throw new Error(`${resource} ${handle}: ${res.status} ${JSON.stringify(res.data).slice(0, 300)}`);
   return { id: res.data.id, created: found.status !== 200 };
 }
 
@@ -211,9 +273,15 @@ async function migrateCatalog(stats) {
       const mediaIds = [];
       if (!SKIP_IMAGES && !DRY_RUN) {
         for (const url of p.images ?? []) {
-          const m = await shopkit("POST", "/media/import-url", { url: driveDownloadUrl(url), alt: text(p.name) });
+          const m = await shopkit("POST", "/media/import-url", {
+            url: driveDownloadUrl(url),
+            alt: text(p.name),
+          });
           if (m.status === 200) mediaIds.push(m.data.id);
-          else stats.errors.push(`image ${url} (${handle}): ${m.status} ${JSON.stringify(m.data).slice(0, 200)}`);
+          else
+            stats.errors.push(
+              `image ${url} (${handle}): ${m.status} ${JSON.stringify(m.data).slice(0, 200)}`,
+            );
         }
       }
       const artist = artistById.get(String(p.artistId));
@@ -225,12 +293,21 @@ async function migrateCatalog(stats) {
         vendor: artist ? text(artist.name) : null,
         tags: [text(p.category)].filter(Boolean),
         ...(mediaIds.length || DRY_RUN || SKIP_IMAGES ? { mediaIds } : {}),
-        variants: [{ options: [], price: typeof p.price === "number" ? paise(p.price) : 0, sku: text(p.id) || null, tracked: true, inventory: [{ available: Math.max(0, Number(p.quantity) || 0) }] }],
+        variants: [
+          {
+            options: [],
+            price: typeof p.price === "number" ? paise(p.price) : 0,
+            sku: text(p.id) || null,
+            tracked: true,
+            inventory: [{ available: Math.max(0, Number(p.quantity) || 0) }],
+          },
+        ],
       };
       if (SKIP_IMAGES) delete body.mediaIds;
       const res = await upsert("products", handle, body);
       stats.products[res.created ? "created" : "updated"]++;
-      if (p.category) (byCategory.get(p.category) ?? byCategory.set(p.category, []).get(p.category)).push(res.id);
+      if (p.category)
+        (byCategory.get(p.category) ?? byCategory.set(p.category, []).get(p.category)).push(res.id);
       if (artist) (byArtist.get(artist.id) ?? byArtist.set(artist.id, []).get(artist.id)).push(res.id);
     } catch (e) {
       stats.errors.push(`product ${handle}: ${e.message}`);
@@ -241,7 +318,13 @@ async function migrateCatalog(stats) {
   for (const [id, productIds] of byCategory) {
     const c = categoryNames.get(id);
     try {
-      const res = await upsert("collections", slug(id), { title: text(c?.name) || id, handle: slug(id), type: "manual", published: c?.active !== false, productIds });
+      const res = await upsert("collections", slug(id), {
+        title: text(c?.name) || id,
+        handle: slug(id),
+        type: "manual",
+        published: c?.active !== false,
+        productIds,
+      });
       stats.collections[res.created ? "created" : "updated"]++;
     } catch (e) {
       stats.errors.push(`category ${id}: ${e.message}`);
@@ -253,11 +336,22 @@ async function migrateCatalog(stats) {
       let imageMediaId = null;
       const img = a.image?.url ?? (typeof a.image === "string" ? a.image : null);
       if (img && !SKIP_IMAGES && !DRY_RUN) {
-        const m = await shopkit("POST", "/media/import-url", { url: driveDownloadUrl(img), alt: text(a.name) });
+        const m = await shopkit("POST", "/media/import-url", {
+          url: driveDownloadUrl(img),
+          alt: text(a.name),
+        });
         if (m.status === 200) imageMediaId = m.data.id;
       }
       const handle = `artist-${slug(id)}`;
-      const res = await upsert("collections", handle, { title: text(a.name), handle, descriptionHtml: toHtml(text(a.description)), type: "manual", published: a.active !== false, imageMediaId, productIds });
+      const res = await upsert("collections", handle, {
+        title: text(a.name),
+        handle,
+        descriptionHtml: toHtml(text(a.description)),
+        type: "manual",
+        published: a.active !== false,
+        imageMediaId,
+        productIds,
+      });
       stats.collections[res.created ? "created" : "updated"]++;
     } catch (e) {
       stats.errors.push(`artist ${id}: ${e.message}`);
@@ -279,7 +373,8 @@ async function migrateOrders(stats) {
       continue;
     }
     const res = await shopkit("POST", "/imports/orders", order);
-    if (res.status !== 200) stats.errors.push(`order ${order.externalId}: ${res.status} ${JSON.stringify(res.data).slice(0, 300)}`);
+    if (res.status !== 200)
+      stats.errors.push(`order ${order.externalId}: ${res.status} ${JSON.stringify(res.data).slice(0, 300)}`);
     else stats.orders[res.data.created ? "created" : "updated"]++;
   }
 }
@@ -288,8 +383,16 @@ async function main() {
   if (!SHOPKIT || !KEY) fail("Set SHOPKIT_URL and SHOPKIT_API_KEY (Admin → Settings → API & webhooks).");
   if (!SHEET && !ordersFile) fail("Set APPS_SCRIPT_URL and/or pass --orders <mongoexport.json>.");
   const ping = await shopkit("GET", "/products?limit=1");
-  if (ping.status !== 200) fail(`Shopkit Admin API refused the key (${ping.status}). It needs products:read, products:write, orders:write.`);
-  const stats = { products: { created: 0, updated: 0 }, collections: { created: 0, updated: 0 }, orders: { created: 0, updated: 0 }, errors: [] };
+  if (ping.status !== 200)
+    fail(
+      `Shopkit Admin API refused the key (${ping.status}). It needs products:read, products:write, orders:write.`,
+    );
+  const stats = {
+    products: { created: 0, updated: 0 },
+    collections: { created: 0, updated: 0 },
+    orders: { created: 0, updated: 0 },
+    errors: [],
+  };
   log(DRY_RUN ? "DRY RUN: nothing will be written" : `migrating into ${SHOPKIT}`);
   if (SHEET) await migrateCatalog(stats);
   if (ordersFile) await migrateOrders(stats);
