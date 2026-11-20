@@ -29,7 +29,12 @@ import {
   listBackups,
   readBackupFile,
   requestBackup,
+  historicalOrderInput,
+  importHistoricalOrder,
+  importMediaFromUrl,
+  AppError,
 } from "@shopkit/core";
+import { and, collections, eq, products } from "@shopkit/db";
 import { jobSchema } from "../schemas-catalog.js";
 import { readUpload } from "./uploads.js";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
@@ -282,6 +287,50 @@ export const platformRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (a
       const obj = await readBackupFile(deps, req.staff!.storeId, req.params.id, req.params.file);
       reply.header("content-disposition", `attachment; filename="shopkit-${req.params.id}-${req.params.file}"`).type(req.params.file.endsWith(".json") ? "application/json" : "application/octet-stream");
       return reply.send(obj.body);
+    },
+  );
+
+  // ── Migration helpers (used by importers and scripts/migrate-pls.mjs through /api/admin/v1) ──
+  app.post(
+    "/imports/orders",
+    {
+      onRequest: requireStaff(deps, "orders:write"),
+      schema: {
+        tags,
+        operationId: "importHistoricalOrder",
+        description: "Imports a past order as-is (no emails, stock or webhooks). Idempotent per (source, externalId).",
+        body: historicalOrderInput.extend({ source: z.string().regex(/^[a-z0-9_-]{1,40}$/) }),
+        response: { 200: z.object({ id: z.uuid(), created: z.boolean() }), ...errorResponses },
+      },
+    },
+    (req) => {
+      const { source, ...order } = req.body;
+      return importHistoricalOrder(deps, req.staff!.storeId, source, order);
+    },
+  );
+  app.post(
+    "/media/import-url",
+    {
+      onRequest: requireStaff(deps, "products:write"),
+      schema: { tags, operationId: "importMediaFromUrl", body: z.object({ url: z.url().max(2000), alt: z.string().max(500).nullish() }), response: { 200: z.object({ id: z.uuid() }), ...errorResponses } },
+    },
+    async (req) => ({ id: await importMediaFromUrl(deps, actorOf(req), req.staff!.storeId, req.body.url, { alt: req.body.alt ?? null, allowPrivate: deps.allowPrivateUrls ?? false }) }),
+  );
+  app.get(
+    "/lookup/:resource/:handle",
+    {
+      onRequest: requireStaff(deps, "products:read"),
+      schema: { tags, operationId: "lookupByHandle", params: z.object({ resource: z.enum(["products", "collections"]), handle: z.string().max(255) }), response: { 200: z.object({ id: z.uuid() }), ...errorResponses } },
+    },
+    async (req) => {
+      const sid = req.staff!.storeId;
+      const h = req.params.handle.toLowerCase();
+      const [row] =
+        req.params.resource === "products"
+          ? await deps.db.select({ id: products.id }).from(products).where(and(eq(products.storeId, sid), eq(products.handle, h)))
+          : await deps.db.select({ id: collections.id }).from(collections).where(and(eq(collections.storeId, sid), eq(collections.handle, h)));
+      if (!row) throw new AppError("not_found", "Not found");
+      return row;
     },
   );
 };
