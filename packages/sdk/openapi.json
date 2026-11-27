@@ -56960,6 +56960,10 @@
                     "format": "email",
                     "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  },
                   "password": {
                     "type": "string",
                     "minLength": 1,
@@ -56980,6 +56984,7 @@
                 },
                 "required": [
                   "email",
+                  "code",
                   "password"
                 ]
               }

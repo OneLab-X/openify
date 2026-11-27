@@ -56,14 +56,18 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === "otp" && step === "email") {
+      // Both sign-in by code and creating a password account start by emailing a code to prove the address.
+      if ((mode === "otp" || register) && step === "email") {
         await sf("POST", "/account/otp", { email });
         setStep("code");
       } else if (mode === "otp") {
         await sf("POST", "/account/otp/verify", { email, code });
         onSignedIn();
+      } else if (register) {
+        await sf("POST", "/account/register", { email, code, password });
+        onSignedIn();
       } else {
-        await sf("POST", register ? "/account/register" : "/account/login", { email, password });
+        await sf("POST", "/account/login", { email, password });
         onSignedIn();
       }
     } catch (err) {
@@ -80,7 +84,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         Email
         <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={step === "code"} className="h-10 rounded-md border border-input bg-background px-3" />
       </label>
-      {mode === "otp" && step === "code" ? (
+      {(mode === "otp" || register) && step === "code" ? (
         <label className="grid gap-1 text-sm">
           6-digit code
           <input inputMode="numeric" pattern="\d{6}" required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 tracking-widest" />
@@ -99,7 +103,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         </p>
       ) : null}
       <button type="submit" disabled={busy} className="h-11 rounded-md bg-primary font-medium text-primary-foreground disabled:opacity-50">
-        {mode === "otp" ? (step === "email" ? "Email me a code" : "Sign in") : register ? "Create account" : "Sign in"}
+        {mode === "otp" ? (step === "email" ? "Email me a code" : "Sign in") : register ? (step === "email" ? "Email me a code" : "Create account") : "Sign in"}
       </button>
       {passwordAllowed ? (
         <div className="flex justify-between text-sm">
@@ -107,7 +111,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
             {mode === "otp" ? "Use a password" : "Email me a code instead"}
           </button>
           {mode === "password" ? (
-            <button type="button" className="underline" onClick={() => setRegister(!register)}>
+            <button type="button" className="underline" onClick={() => (setRegister(!register), setStep("email"))}>
               {register ? "I have an account" : "Create an account"}
             </button>
           ) : null}

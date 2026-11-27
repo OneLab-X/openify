@@ -31948,6 +31948,7 @@ export interface operations {
                 "application/json": {
                     /** Format: email */
                     email: string;
+                    code: string;
                     password: string;
                     firstName?: string;
                     lastName?: string;
