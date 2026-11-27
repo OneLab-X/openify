@@ -1,8 +1,8 @@
-import { and, asc, carts, checkouts, emailDeliveries, eq, inventoryAdjustments, inventoryLevels, inventoryItems, orderEvents, outboxEvents, transactions } from "@shopkit/db";
+import { and, carts, checkouts, customers, desc, emailDeliveries, eq, inventoryAdjustments, inventoryLevels, inventoryItems, orderEvents, outboxEvents, transactions } from "@shopkit/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addCartLines, cartView, getOrCreateCart, mergeCartOnLogin, updateCart, updateCartLine } from "../src/commerce/carts.js";
 import { createPaymentSession, handlePaymentWebhook, startCheckout, updateCheckout, verifyCheckoutPayment, checkoutView, loadCheckout } from "../src/commerce/checkout.js";
-import { requestCustomerOtp, verifyCustomerOtp } from "../src/commerce/customers.js";
+import { ensureCustomerForOrder, loginCustomerWithPassword, registerCustomer, requestCustomerOtp, verifyCustomerOtp } from "../src/commerce/customers.js";
 import { saveDiscount } from "../src/commerce/discounts.js";
 import { completeDraft, saveDraft } from "../src/commerce/drafts.js";
 import { refundOrder } from "../src/commerce/refunds.js";
@@ -16,7 +16,7 @@ import { dispatchOutbox, type OutboxEvent } from "../src/outbox.js";
 import { routeOutboxEvent, type RoutedJob } from "../src/outbox-routes.js";
 import { setSetting } from "../src/settings.js";
 import { ADDRESS, commerceStore, fakepay, fakepayState, orderRow, pay } from "./commerce-fixtures.js";
-import { ACTOR, makeDeps, sentEmails, type TestDeps } from "./harness.js";
+import { ACTOR, makeDeps, sentEmails, STRONG_PASSWORD, type TestDeps } from "./harness.js";
 
 let deps: TestDeps;
 beforeAll(async () => {
@@ -147,12 +147,15 @@ describe("carts", () => {
   });
 });
 
-async function verifyAfterOtp(storeId: string, email: string) {
+async function emailedCode(storeId: string, email: string) {
   await requestCustomerOtp(deps, storeId, { email });
-  const [event] = await deps.db.select().from(outboxEvents).where(eq(outboxEvents.type, "customer.otp_requested")).orderBy(asc(outboxEvents.createdAt));
-  const code = String((event!.payload as { code: string }).code);
+  const [event] = await deps.db.select().from(outboxEvents).where(eq(outboxEvents.type, "customer.otp_requested")).orderBy(desc(outboxEvents.createdAt));
   await deps.db.delete(outboxEvents);
-  return verifyCustomerOtp(deps, storeId, { email, code });
+  return String((event!.payload as { code: string }).code);
+}
+
+async function verifyAfterOtp(storeId: string, email: string) {
+  return verifyCustomerOtp(deps, storeId, { email, code: await emailedCode(storeId, email) });
 }
 
 describe("checkout and payments", () => {
@@ -352,6 +355,31 @@ describe("customers, discounts and drafts", () => {
     expect(login.customer.email).toBe("new.person@example.com");
     await requestCustomerOtp(deps, storeId, { email: "new.person@example.com" });
     for (let i = 0; i < 5; i++) await expect(verifyCustomerOtp(deps, storeId, { email: "new.person@example.com", code: "000000" })).rejects.toThrow(/wrong or has expired/);
+  });
+
+  it("needs the emailed code to register, so a guest's email can't be claimed by someone else", async () => {
+    const { storeId } = await commerceStore(deps);
+    await setSetting(deps.db, storeId, "checkout.config", { reservationMinutes: 30, orderPrefix: "#", requirePhone: false, customerAuth: "password" });
+    const email = "guest@example.com";
+    const guestId = await deps.db.transaction((tx) => ensureCustomerForOrder(tx, storeId, { email, currency: "INR", marketingConsent: false, at: new Date() }));
+    const passwordOf = async () => (await deps.db.select({ hash: customers.passwordHash }).from(customers).where(eq(customers.id, guestId)))[0]!.hash;
+
+    // An attacker who only knows the email: no code, or a guessed one, never sets a password.
+    await expect(registerCustomer(deps, storeId, { email, password: STRONG_PASSWORD } as never)).rejects.toThrow();
+    await requestCustomerOtp(deps, storeId, { email });
+    await expect(registerCustomer(deps, storeId, { email, code: "000000", password: STRONG_PASSWORD })).rejects.toThrow(/wrong or has expired/);
+    expect(await passwordOf()).toBeNull();
+
+    // The owner of the mailbox claims the guest record (same customer, so their orders follow).
+    const login = await registerCustomer(deps, storeId, { email, code: await emailedCode(storeId, email), password: STRONG_PASSWORD });
+    expect(login.customer.id).toBe(guestId);
+    expect(login.customer.hasPassword).toBe(true);
+    const [row] = await deps.db.select({ verifiedAt: customers.verifiedAt }).from(customers).where(eq(customers.id, guestId));
+    expect(row!.verifiedAt).not.toBeNull();
+    expect((await loginCustomerWithPassword(deps, storeId, { email, password: STRONG_PASSWORD })).customer.id).toBe(guestId);
+
+    // Once a password exists, registering again (even with a valid code) is refused.
+    await expect(registerCustomer(deps, storeId, { email, code: await emailedCode(storeId, email), password: STRONG_PASSWORD })).rejects.toThrow(/already exists/);
   });
 
   it("limits a once-per-customer code and counts usage when the order is placed", async () => {

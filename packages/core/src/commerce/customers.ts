@@ -127,7 +127,8 @@ export async function verifyCustomerOtp(deps: CoreDeps, storeId: string, input: 
 }
 
 export const passwordLoginInput = emailInput.extend({ password: z.string().min(1).max(256) });
-export const registerInput = emailInput.extend({
+/** Registering needs the emailed code (`POST /account/otp`) so nobody can claim someone else's email. */
+export const registerInput = otpVerifyInput.extend({
   password: z.string().min(1).max(256),
   firstName: z.string().trim().max(100).optional(),
   lastName: z.string().trim().max(100).optional(),
@@ -157,6 +158,8 @@ export async function registerCustomer(deps: CoreDeps, storeId: string, input: z
   await assertPasswordAuth(deps.db, storeId);
   const data = registerInput.parse(input);
   await assertStrongPassword(data.password, [data.email, data.firstName ?? "", data.lastName ?? ""]);
+  // Prove the caller owns the email before touching any row: checkouts create password-less guest records.
+  if (!(await consumeOtp(deps.redis, storeId, data.email, data.code))) throw new AppError("unauthorized", "That code is wrong or has expired");
   const passwordHash = await hashPassword(data.password);
   const at = now(deps);
   const [row] = await deps.db
@@ -169,12 +172,13 @@ export async function registerCustomer(deps: CoreDeps, storeId: string, input: z
       passwordHash,
       marketingConsent: data.marketingConsent,
       marketingConsentAt: data.marketingConsent ? at : null,
+      verifiedAt: at,
       lastLoginAt: at,
     })
-    // A checkout may already have created a guest record for this email; claim it only if it has no password.
+    // A checkout may already have created a guest record for this email; the verified owner claims it if it has no password.
     .onConflictDoUpdate({
       target: [customers.storeId, customers.email],
-      set: { passwordHash, lastLoginAt: at, firstName: sql`coalesce(${customers.firstName}, excluded.first_name)`, lastName: sql`coalesce(${customers.lastName}, excluded.last_name)` },
+      set: { passwordHash, lastLoginAt: at, verifiedAt: sql`coalesce(${customers.verifiedAt}, ${at})`, firstName: sql`coalesce(${customers.firstName}, excluded.first_name)`, lastName: sql`coalesce(${customers.lastName}, excluded.last_name)` },
       setWhere: sql`${customers.passwordHash} is null`,
     })
     .returning({ id: customers.id, inserted: insertedFlag });
