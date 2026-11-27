@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resetDatabase } from "@shopkit/db/testing";
 import { createDb } from "@shopkit/db";
+import { AppHost } from "@shopkit/core";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
 import { buildApp } from "../src/app.js";
@@ -21,7 +22,7 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function makeHarness(): Promise<Harness> {
+export async function makeHarness(extraEnv: Record<string, string> = {}, opts: { appsDir?: string; replica?: { reads: number } } = {}): Promise<Harness> {
   const env = {
     DATABASE_URL: inject("databaseUrl"),
     REDIS_URL: inject("redisUrl"),
@@ -30,9 +31,22 @@ export async function makeHarness(): Promise<Harness> {
     SHOPKIT_MASTER_KEY: randomBytes(32).toString("base64"),
     SHOPKIT_DATA_DIR: await mkdtemp(join(tmpdir(), "shopkit-api-")),
     LOG_LEVEL: "silent",
+    ...extraEnv,
   };
   const config = loadConfig(env);
   const deps = buildDeps(config, silent, env);
+  if (opts.appsDir) deps.apps = await AppHost.fromDirectory(opts.appsDir, silent);
+  if (opts.replica) {
+    // A second connection pool standing in for a read replica; counts the queries it serves.
+    const replica = createDb(env.DATABASE_URL, { max: 2 }).db;
+    const counter = opts.replica;
+    deps.readDb = new Proxy(replica, {
+      get(target, prop, receiver) {
+        if (prop === "select" || prop === "execute" || prop === "query") counter.reads++;
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+  }
   const app = await buildApp(deps, config, { docsUi: false });
   await app.ready();
   const handle = createDb(env.DATABASE_URL, { max: 1 });

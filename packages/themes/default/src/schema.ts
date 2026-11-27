@@ -197,6 +197,16 @@ export const SECTIONS: SectionSchema[] = [
     ],
   },
   {
+    type: "app-section",
+    name: "App section",
+    settings: [
+      { id: "section", type: "text", label: "App section", info: "app-id/section-type, from Settings → Apps (e.g. demo-pay/badge)", maxLength: 100 },
+      { id: "text", type: "text", label: "Text passed to the app", maxLength: 200 },
+      colorScheme,
+      padding,
+    ],
+  },
+  {
     type: "rich-text",
     name: "Rich text",
     settings: [

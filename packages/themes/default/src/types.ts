@@ -38,6 +38,8 @@ export interface ThemeData {
   product(handle: string): Promise<ThemeProduct | null>;
   menu(handle: string): Promise<ThemeMenuItem[]>;
   policies(): Promise<{ title: string; url: string }[]>;
+  /** Sanitised HTML of an installed app's section (`app-id/section-type`), or null. */
+  appSection?(ref: string, settings: Record<string, unknown>): Promise<string | null>;
 }
 
 export interface ThemeContext {
@@ -49,7 +51,9 @@ export interface ThemeContext {
   /** The page's own content (product form, cart, account…) rendered by the main section. */
   main?: ReactNode;
   /** Storefront widgets the header shows (cart count, account link). */
-  slots: { cart?: ReactNode; account?: ReactNode };
+  slots: { cart?: ReactNode; account?: ReactNode; market?: ReactNode };
+  /** Translated theme string for the shopper's locale (markets), or the English fallback. */
+  t?: (key: string, fallback: string) => string;
 }
 
 export interface SectionProps {

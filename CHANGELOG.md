@@ -2,7 +2,39 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] — Phase 5: storefront, themes, CMS, SEO, analytics
+## [0.6.0] - Unreleased — Phase 6: platform and production hardening
+
+### Added
+- Versioned public Admin API at `/api/admin/v1` with scoped, hashed API keys (expiry, last use, per-key rate
+  limits), public OpenAPI reference at `/api/docs` and `/api/openapi.json`; Settings → API & webhooks.
+- Outgoing webhooks per topic (orders, refunds, products, collections, customers, app/uninstalled) with
+  HMAC-SHA256 signatures, exponential-backoff retries, delivery log, manual and bulk replay, auto-disable and
+  staff alert.
+- Apps: npm packages with a manifest registering providers, iframe admin pages with signed session tokens,
+  routes, storefront sections and webhook handlers; owner-approved install/uninstall in Settings → Apps;
+  `@shopkit/app-sdk`; example `examples/apps/demo-pay` (payment provider + admin page); `pnpm shopkit apps:add`.
+- Importers: Shopify (Admin API token: products, collections, customers, orders, pages) and WooCommerce CSV as
+  background jobs with progress and error reports (Settings → Imports); historical order import endpoint.
+- Markets groundwork: display currencies with manual rates, storefront languages, translations of products,
+  collections, pages and theme strings; header currency/language switcher.
+- Backups: scheduled pg_dump + media manifest with retention (Settings → Backups), `backup:create`,
+  `backup:list`, `backup:download`, `backup:restore`, `backup:fingerprint`; `scripts/restore-drill.sh`.
+- Observability: request ids, OpenTelemetry traces api → outbox → worker, `/healthz` `/readyz` `/metrics`
+  (HTTP, queue depth, job failures, outbox lag, payment webhook lag), Grafana dashboard, `observability` profile.
+- Scaling: read replica for storefront reads (`DATABASE_REPLICA_URL`), `pgbouncer` compose profile, k6 load test
+  (`e2e/load/storefront.js`) with targets in docs/SCALING.md.
+- Security: per-request nonce Content-Security-Policy on storefront and admin, SECURITY.md, Trivy image scan.
+- Release: multi-arch GHCR release workflow, Helm chart with HPAs (deployed to kind in CI), docs site
+  (VitePress), docs/UPGRADING.md.
+- PLS migration script `scripts/migrate-pls.mjs` (Sheet catalog, Drive images, MongoDB orders; idempotent,
+  `--dry-run`).
+
+### Changed
+- api and worker images include the PostgreSQL 17 client and start with the telemetry preload.
+- New permissions `settings:api`, `settings:apps`, `settings:backups`, `settings:imports`.
+- `keys:rotate` / `keys:verify` also cover webhook secrets, app secrets and app API keys.
+
+## [0.5.0] — Phase 5: storefront, themes, CMS, SEO, analytics
 
 ### Added
 - `packages/theme-sdk`: section/block/setting schema types (text, textarea, richtext, image, colour, font, range,

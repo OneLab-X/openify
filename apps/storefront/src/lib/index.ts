@@ -34,9 +34,9 @@ export function content(tags: string[] | null) {
   });
 }
 
-export async function getPage(handle: string, kind: "page" | "policy") {
+export async function getPage(handle: string, kind: "page" | "policy", locale?: string) {
   const c = content(["content"]);
-  const { data } = kind === "page" ? await c.GET("/api/storefront/pages/{handle}", { params: { path: { handle } } }) : await c.GET("/api/storefront/policies/{handle}", { params: { path: { handle } } });
+  const { data } = kind === "page" ? await c.GET("/api/storefront/pages/{handle}", { params: { path: { handle }, ...(locale ? { query: { locale } } : {}) } }) : await c.GET("/api/storefront/policies/{handle}", { params: { path: { handle } } });
   return data ?? null;
 }
 
@@ -82,6 +82,7 @@ export async function getStore(): Promise<StorefrontStore> {
 }
 
 export type ListQuery = {
+  locale?: string;
   sort?: Schemas["StorefrontCollection"]["sortOrder"];
   limit?: number;
   cursor?: string;
@@ -98,8 +99,8 @@ export async function listProducts(query: ListQuery = {}) {
   return data ?? { items: [], nextCursor: null };
 }
 
-export async function getProduct(handle: string) {
-  const { data } = await api(["products", `product-handle:${handle.toLowerCase()}`]).GET("/api/storefront/products/{handle}", { params: { path: { handle } } });
+export async function getProduct(handle: string, locale?: string) {
+  const { data } = await api(["products", `product-handle:${handle.toLowerCase()}`]).GET("/api/storefront/products/{handle}", { params: { path: { handle }, ...(locale ? { query: { locale } } : {}) } });
   return data ?? null;
 }
 
@@ -108,8 +109,8 @@ export async function listCollections() {
   return data?.items ?? [];
 }
 
-export async function getCollection(handle: string) {
-  const { data } = await api(["collections", `collection-handle:${handle.toLowerCase()}`]).GET("/api/storefront/collections/{handle}", { params: { path: { handle } } });
+export async function getCollection(handle: string, locale?: string) {
+  const { data } = await api(["collections", `collection-handle:${handle.toLowerCase()}`]).GET("/api/storefront/collections/{handle}", { params: { path: { handle }, ...(locale ? { query: { locale } } : {}) } });
   return data ?? null;
 }
 

@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { requireMe } from "@/lib/session";
+import { serverApi } from "@/lib/api-server";
 import { TwoFactor } from "./settings/staff/TwoFactor";
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const me = await requireMe();
+  const pages = (await (await serverApi()).GET("/api/admin/app-pages")).data?.pages ?? [];
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar storeName={me.store.name} logoUrl={me.store.logoUrl} staffName={me.staff.name} />
+      <Sidebar storeName={me.store.name} logoUrl={me.store.logoUrl} staffName={me.staff.name} appPages={pages} />
       <main className="flex-1 px-4 py-6 md:px-8">
         {me.staff.twoFactorSetupRequired ? (
           <section aria-labelledby="tfa-required" className="mx-auto grid max-w-lg gap-4">

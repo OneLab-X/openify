@@ -1,7 +1,7 @@
 import { allGlobalSettings, fontStack, readSettings, resolveTemplate, type TemplateData } from "@shopkit/theme-sdk";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { HEADER_GROUP, THEME } from "./schema.js";
-import { FeaturedCollection, FeaturedProduct, ImageWithText, MainContent, Newsletter, RichText, SlideshowSection, Testimonials } from "./sections/content.js";
+import { AppSection, FeaturedCollection, FeaturedProduct, ImageWithText, MainContent, Newsletter, RichText, SlideshowSection, Testimonials } from "./sections/content.js";
 import { AnnouncementBar, Footer, Header } from "./sections/layout.js";
 import type { SectionProps, ThemeContext } from "./types.js";
 import { num, str } from "./util.js";
@@ -22,6 +22,7 @@ export const SECTION_COMPONENTS: Record<string, Section> = {
   "featured-product": FeaturedProduct,
   "image-with-text": ImageWithText,
   "rich-text": RichText,
+  "app-section": AppSection,
   testimonials: Testimonials,
   newsletter: Newsletter,
 };

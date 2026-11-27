@@ -17,7 +17,7 @@ const readConsent = (): Consent => {
 };
 
 /** Adds a provider's snippet HTML; <script> elements are re-created so the browser runs them. */
-function inject(html: string, target: HTMLElement, id: string) {
+function inject(html: string, target: HTMLElement, id: string, nonce?: string) {
   if (!html || document.querySelector(`[data-sk-analytics="${id}"]`)) return;
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
@@ -26,6 +26,8 @@ function inject(html: string, target: HTMLElement, id: string) {
       const s = document.createElement("script");
       for (const a of Array.from(node.attributes)) s.setAttribute(a.name, a.value);
       s.text = node.text;
+      // Inline snippets run under the page's CSP nonce; external ones are allowed by 'strict-dynamic'.
+      if (nonce) s.nonce = nonce;
       s.dataset.skAnalytics = id;
       target.appendChild(s);
     } else if (node instanceof HTMLElement) {
@@ -39,7 +41,7 @@ function inject(html: string, target: HTMLElement, id: string) {
  * Analytics loader (SPEC §12): snippets that need consent load only after "Accept"; nothing
  * third-party is requested before. The banner reappears via "Cookie settings" in the footer area.
  */
-export function Analytics({ providers, banner }: { providers: Provider[]; banner: boolean }) {
+export function Analytics({ providers, banner, nonce }: { providers: Provider[]; banner: boolean; nonce?: string }) {
   const pathname = usePathname();
   const [consent, setConsent] = useState<Consent>(null);
   const [ready, setReady] = useState(false);
@@ -58,10 +60,10 @@ export function Analytics({ providers, banner }: { providers: Provider[]; banner
     if (!ready) return;
     for (const p of providers) {
       if (p.requiresConsent && consent !== "granted") continue;
-      inject(p.head, document.head, `${p.id}-head`);
-      inject(p.body, document.body, `${p.id}-body`);
+      inject(p.head, document.head, `${p.id}-head`, nonce);
+      inject(p.body, document.body, `${p.id}-body`, nonce);
     }
-  }, [ready, consent, providers]);
+  }, [ready, consent, providers, nonce]);
 
   useEffect(() => {
     // First paint is counted by the trackers' own snippets; first-party gets every page.

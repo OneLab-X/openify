@@ -1,0 +1,42 @@
+{{- $fullname := include "shopkit.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-worker
+  labels: {{- include "shopkit.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.worker.autoscaling.enabled }}
+  replicas: {{ .Values.worker.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "shopkit.selector" (dict "root" . "component" "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "shopkit.selector" (dict "root" . "component" "worker") | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4100"
+        prometheus.io/path: /metrics
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: { fsGroup: 1000 }
+      containers:
+        - name: worker
+          image: {{ include "shopkit.image" (dict "root" . "name" "worker") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: health, containerPort: 4100 }]
+          env:
+            {{- include "shopkit.appEnv" . | nindent 12 }}
+            - name: STOREFRONT_INTERNAL_URL
+              value: http://{{ $fullname }}-storefront:3000
+            - name: API_INTERNAL_URL
+              value: http://{{ $fullname }}-api:4000
+          readinessProbe: { httpGet: { path: /readyz, port: health }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: health }, periodSeconds: 15, failureThreshold: 6, initialDelaySeconds: 20 }
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        {{- include "shopkit.dataVolume" . | nindent 8 }}

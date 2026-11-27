@@ -2516,6 +2516,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/storefront/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStorefrontMarkets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/storefront/translations/{locale}/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getThemeStrings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/storefront/cart": {
         parameters: {
             query?: never;
@@ -2884,243 +2916,395 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listApiKeys"];
+        put?: never;
+        post: operations["createApiKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revokeApiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWebhooks"];
+        put?: never;
+        post: operations["createWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateWebhook"];
+        post?: never;
+        delete: operations["deleteWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks/{id}/rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rotateWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks/{id}/replay-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replayFailedWebhooks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhook-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listWebhookDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhook-deliveries/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replayWebhookDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/imports/shopify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startShopifyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/imports/woocommerce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startWooCommerceImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/translations/{locale}/{resourceType}/{resourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTranslations"];
+        put: operations["saveTranslations"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBackups"];
+        put?: never;
+        post: operations["startBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/backups/{id}/files/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadBackupFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/imports/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Imports a past order as-is (no emails, stock or webhooks). Idempotent per (source, externalId). */
+        post: operations["importHistoricalOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/media/import-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importMediaFromUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/lookup/{resource}/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lookupByHandle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listApps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/apps/{key}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["installApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/apps/{key}/uninstall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uninstallApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/app-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAppPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/apps/{key}/pages/{slug}/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["openAppPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/storefront/app-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAppSections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/storefront/app-sections/{app}/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["renderAppSection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ErrorInput: {
-            error: {
-                code: string;
-                message: string;
-                details?: unknown;
-            };
-        };
-        TestResultInput: {
-            ok: boolean;
-            message?: string;
-            error?: string;
-        };
-        CredentialSummaryInput: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
-            provider: string;
-            /** @enum {string} */
-            mode: "test" | "live";
-            enabled: boolean;
-            config: {
-                [key: string]: unknown;
-            };
-            /** @constant */
-            configured: true;
-            last4: string | null;
-            secretFields: string[];
-            updatedAt: string;
-        };
-        ProviderDescriptorInput: {
-            id: string;
-            /** @enum {string} */
-            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
-            displayName: string;
-            description?: string;
-            docsUrl?: string;
-            /** @enum {string} */
-            status: "available" | "coming_soon";
-            readonly modes: ("test" | "live")[];
-            configSchema: {
-                [key: string]: unknown;
-            } | null;
-            secretsSchema: {
-                [key: string]: unknown;
-            } | null;
-            readonly webhookEvents: string[];
-        };
-        StoreInput: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "setup" | "active";
-            name: string;
-            legalName: string | null;
-            email: string | null;
-            phone: string | null;
-            address: {
-                line1?: string;
-                line2?: string;
-                city?: string;
-                province?: string;
-                postalCode?: string;
-                country?: string;
-            };
-            country: string | null;
-            currency: string | null;
-            timezone: string | null;
-            locale: string | null;
-            weightUnit: ("kg" | "g" | "lb" | "oz") | null;
-            brand: {
-                primaryColor?: string;
-                accentColor?: string;
-            };
-            publicUrl: string | null;
-            logoUrl: string | null;
-            faviconUrl: string | null;
-            launchedAt: string | null;
-        };
-        StaffInput: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            email: string;
-            role: string;
-            roleName: string;
-            permissions: string[];
-            totpEnabled: boolean;
-            twoFactorSetupRequired: boolean;
-            lastLoginAt: string | null;
-        };
-        SetupStatusInput: {
-            required: boolean;
-            step: "token" | ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review");
-        };
-        SettingsInput: {
-            storage: {
-                provider: string;
-                /** @enum {string} */
-                mode: "test" | "live";
-            };
-            email: {
-                provider: string;
-                /** @enum {string} */
-                mode: "test" | "live";
-            } | null;
-            /** @enum {string} */
-            paymentsMode: "test" | "live";
-            consentBanner: boolean;
-            shipping: {
-                zoneName: string;
-                countries: string[];
-                rateName: string;
-                rateAmount: number;
-                freeOver: number | null;
-            };
-            tax: {
-                /** @enum {string} */
-                mode: "india_gst" | "generic";
-                pricesIncludeTax: boolean;
-                defaultRateBps: number;
-                gstin?: string;
-                registeredState?: string;
-                label?: string;
-                taxShipping?: boolean;
-            };
-            checkout?: {
-                reservationMinutes: number;
-                orderPrefix: string;
-                requirePhone: boolean;
-                /** @enum {string} */
-                customerAuth: "otp" | "password";
-            };
-            notifications?: {
-                abandonedCheckoutEnabled: boolean;
-                abandonedCheckoutDelayMinutes: number;
-                merchantEmails: string[];
-                alertNewOrder: boolean;
-                alertPaidOrder: boolean;
-            };
-            security?: {
-                requireTwoFactor: boolean;
-            };
-        };
-        WizardStateInput: {
-            /** Format: uuid */
-            storeId: string;
-            /** @enum {string} */
-            currentStep: "owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review";
-            completedSteps: ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review")[];
-            owner: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                email: string;
-                totpEnabled: boolean;
-            } | null;
-            store: components["schemas"]["StoreInput"];
-            credentials: components["schemas"]["CredentialSummaryInput"][];
-            settings: components["schemas"]["SettingsInput"];
-            shipFrom: {
-                name: string;
-                address: {
-                    line1?: string;
-                    line2?: string;
-                    city?: string;
-                    province?: string;
-                    postalCode?: string;
-                    country?: string;
-                };
-            } | null;
-            providers: components["schemas"]["ProviderDescriptorInput"][];
-        };
-        LoginResponseInput: {
-            /** @constant */
-            status: "ok";
-            staff: components["schemas"]["StaffInput"];
-            csrf: string;
-        } | {
-            /** @constant */
-            status: "totp_required";
-            challenge: string;
-        };
-        TotpEnrollmentInput: {
-            secret: string;
-            otpauthUrl: string;
-        };
-        AuditEntryInput: {
-            /** Format: uuid */
-            id: string;
-            actorType: string;
-            actorId: string | null;
-            action: string;
-            resourceType: string | null;
-            resourceId: string | null;
-            ip: string | null;
-            metadata: {
-                [key: string]: unknown;
-            };
-            createdAt: string;
-        };
-        MeInput: {
-            staff: components["schemas"]["StaffInput"];
-            store: components["schemas"]["StoreInput"];
-            csrf: string;
-            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read" | "*")[];
-        };
-        StorefrontStoreInput: {
-            setupRequired: boolean;
-            store: {
-                name: string;
-                logoUrl: string | null;
-                faviconUrl: string | null;
-                brand: {
-                    primaryColor?: string;
-                    accentColor?: string;
-                };
-                currency: string | null;
-                locale: string | null;
-                publicUrl: string | null;
-                email: string | null;
-                phone: string | null;
-                country: string | null;
-                address: {
-                    line1?: string;
-                    line2?: string;
-                    city?: string;
-                    province?: string;
-                    postalCode?: string;
-                    country?: string;
-                };
-            } | null;
-        };
         MediaInput: {
             /** Format: uuid */
             id: string;
@@ -3380,7 +3564,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "product_import" | "product_export" | "media_migration";
+            type: "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
             /** @enum {string} */
             status: "queued" | "running" | "completed" | "failed";
             processed: number;
@@ -3508,6 +3692,331 @@ export interface components {
             items: components["schemas"]["ProductCardInput"][];
             total: number;
             nextCursor: string | null;
+        };
+        ErrorInput: {
+            error: {
+                code: string;
+                message: string;
+                details?: unknown;
+            };
+        };
+        TestResultInput: {
+            ok: boolean;
+            message?: string;
+            error?: string;
+        };
+        CredentialSummaryInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
+            provider: string;
+            /** @enum {string} */
+            mode: "test" | "live";
+            enabled: boolean;
+            config: {
+                [key: string]: unknown;
+            };
+            /** @constant */
+            configured: true;
+            last4: string | null;
+            secretFields: string[];
+            updatedAt: string;
+        };
+        ProviderDescriptorInput: {
+            id: string;
+            /** @enum {string} */
+            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
+            displayName: string;
+            description?: string;
+            docsUrl?: string;
+            /** @enum {string} */
+            status: "available" | "coming_soon";
+            readonly modes: ("test" | "live")[];
+            configSchema: {
+                [key: string]: unknown;
+            } | null;
+            secretsSchema: {
+                [key: string]: unknown;
+            } | null;
+            readonly webhookEvents: string[];
+        };
+        StoreInput: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "setup" | "active";
+            name: string;
+            legalName: string | null;
+            email: string | null;
+            phone: string | null;
+            address: {
+                line1?: string;
+                line2?: string;
+                city?: string;
+                province?: string;
+                postalCode?: string;
+                country?: string;
+            };
+            country: string | null;
+            currency: string | null;
+            timezone: string | null;
+            locale: string | null;
+            weightUnit: ("kg" | "g" | "lb" | "oz") | null;
+            brand: {
+                primaryColor?: string;
+                accentColor?: string;
+            };
+            publicUrl: string | null;
+            logoUrl: string | null;
+            faviconUrl: string | null;
+            launchedAt: string | null;
+        };
+        StaffInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            role: string;
+            roleName: string;
+            permissions: string[];
+            totpEnabled: boolean;
+            twoFactorSetupRequired: boolean;
+            lastLoginAt: string | null;
+        };
+        SetupStatusInput: {
+            required: boolean;
+            step: "token" | ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review");
+        };
+        SettingsInput: {
+            storage: {
+                provider: string;
+                /** @enum {string} */
+                mode: "test" | "live";
+            };
+            email: {
+                provider: string;
+                /** @enum {string} */
+                mode: "test" | "live";
+            } | null;
+            /** @enum {string} */
+            paymentsMode: "test" | "live";
+            consentBanner: boolean;
+            shipping: {
+                zoneName: string;
+                countries: string[];
+                rateName: string;
+                rateAmount: number;
+                freeOver: number | null;
+            };
+            tax: {
+                /** @enum {string} */
+                mode: "india_gst" | "generic";
+                pricesIncludeTax: boolean;
+                defaultRateBps: number;
+                gstin?: string;
+                registeredState?: string;
+                label?: string;
+                taxShipping?: boolean;
+            };
+            checkout?: {
+                reservationMinutes: number;
+                orderPrefix: string;
+                requirePhone: boolean;
+                /** @enum {string} */
+                customerAuth: "otp" | "password";
+            };
+            notifications?: {
+                abandonedCheckoutEnabled: boolean;
+                abandonedCheckoutDelayMinutes: number;
+                merchantEmails: string[];
+                alertNewOrder: boolean;
+                alertPaidOrder: boolean;
+            };
+            security?: {
+                requireTwoFactor: boolean;
+            };
+            markets?: {
+                currencies: {
+                    code: string;
+                    rate: number;
+                }[];
+                locales: string[];
+            };
+        };
+        WizardStateInput: {
+            /** Format: uuid */
+            storeId: string;
+            /** @enum {string} */
+            currentStep: "owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review";
+            completedSteps: ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review")[];
+            owner: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                totpEnabled: boolean;
+            } | null;
+            store: components["schemas"]["StoreInput"];
+            credentials: components["schemas"]["CredentialSummaryInput"][];
+            settings: components["schemas"]["SettingsInput"];
+            shipFrom: {
+                name: string;
+                address: {
+                    line1?: string;
+                    line2?: string;
+                    city?: string;
+                    province?: string;
+                    postalCode?: string;
+                    country?: string;
+                };
+            } | null;
+            providers: components["schemas"]["ProviderDescriptorInput"][];
+        };
+        LoginResponseInput: {
+            /** @constant */
+            status: "ok";
+            staff: components["schemas"]["StaffInput"];
+            csrf: string;
+        } | {
+            /** @constant */
+            status: "totp_required";
+            challenge: string;
+        };
+        TotpEnrollmentInput: {
+            secret: string;
+            otpauthUrl: string;
+        };
+        AuditEntryInput: {
+            /** Format: uuid */
+            id: string;
+            actorType: string;
+            actorId: string | null;
+            action: string;
+            resourceType: string | null;
+            resourceId: string | null;
+            ip: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+            createdAt: string;
+        };
+        MeInput: {
+            staff: components["schemas"]["StaffInput"];
+            store: components["schemas"]["StoreInput"];
+            csrf: string;
+            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read" | "*")[];
+        };
+        StorefrontStoreInput: {
+            setupRequired: boolean;
+            store: {
+                name: string;
+                logoUrl: string | null;
+                faviconUrl: string | null;
+                brand: {
+                    primaryColor?: string;
+                    accentColor?: string;
+                };
+                currency: string | null;
+                locale: string | null;
+                publicUrl: string | null;
+                email: string | null;
+                phone: string | null;
+                country: string | null;
+                address: {
+                    line1?: string;
+                    line2?: string;
+                    city?: string;
+                    province?: string;
+                    postalCode?: string;
+                    country?: string;
+                };
+            } | null;
+        };
+        ApiKeyInput: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            prefix: string;
+            scopes: string[];
+            rateLimitPerMinute: number;
+            createdBy: string | null;
+            lastUsedAt: unknown | null;
+            lastUsedIp: string | null;
+            expiresAt: unknown | null;
+            revokedAt: unknown | null;
+            createdAt: unknown;
+        };
+        WebhookSubscriptionInput: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            topics: string[];
+            description: string | null;
+            enabled: boolean;
+            disabledAt: unknown | null;
+            disabledReason: string | null;
+            consecutiveFailures: number;
+            appInstallationId: string | null;
+            createdAt: unknown;
+            updatedAt: unknown;
+        };
+        WebhookDeliveryInput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subscriptionId: string;
+            /** Format: uuid */
+            eventId: string;
+            topic: string;
+            payload: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "pending" | "success" | "failed";
+            attempts: number;
+            responseStatus: number | null;
+            responseBody: string | null;
+            error: string | null;
+            durationMs: number | null;
+            lastAttemptAt: unknown | null;
+            deliveredAt: unknown | null;
+            replayOf: string | null;
+            createdAt: unknown;
+        };
+        AppListingInput: {
+            key: string;
+            name: string;
+            version: string;
+            description: string | null;
+            author: string | null;
+            permissions: string[];
+            capabilities: {
+                providers: {
+                    kind: string;
+                    id: string;
+                    displayName: string;
+                }[];
+                adminPages: {
+                    slug: string;
+                    title: string;
+                    external: boolean;
+                }[];
+                storefrontSections: {
+                    type: string;
+                    name: string;
+                }[];
+                webhookTopics: string[];
+                routes: {
+                    method: string;
+                    path: string;
+                    public: boolean;
+                }[];
+            };
+            available: boolean;
+            installed: boolean;
+            installedVersion: string | null;
+            installedAt: unknown | null;
         };
         MailingAddressInput: {
             firstName?: string | null;
@@ -4800,238 +5309,22 @@ export interface components {
                 updatedAt: string;
             }[];
         };
-        Error: {
-            error: {
-                code: string;
-                message: string;
-                details?: unknown;
-            };
-        };
-        TestResult: {
-            ok: boolean;
-            message?: string;
-            error?: string;
-        };
-        CredentialSummary: {
+        BackupInput: {
             /** Format: uuid */
             id: string;
+            trigger: string;
             /** @enum {string} */
-            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
-            provider: string;
-            /** @enum {string} */
-            mode: "test" | "live";
-            enabled: boolean;
-            config: {
-                [key: string]: unknown;
-            };
-            /** @constant */
-            configured: true;
-            last4: string | null;
-            secretFields: string[];
-            updatedAt: string;
-        };
-        ProviderDescriptor: {
-            id: string;
-            /** @enum {string} */
-            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
-            displayName: string;
-            description?: string;
-            docsUrl?: string;
-            /** @enum {string} */
-            status: "available" | "coming_soon";
-            readonly modes: ("test" | "live")[];
-            configSchema: {
-                [key: string]: unknown;
-            } | null;
-            secretsSchema: {
-                [key: string]: unknown;
-            } | null;
-            readonly webhookEvents: string[];
-        };
-        Store: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "setup" | "active";
-            name: string;
-            legalName: string | null;
-            email: string | null;
-            phone: string | null;
-            address: {
-                line1?: string;
-                line2?: string;
-                city?: string;
-                province?: string;
-                postalCode?: string;
-                country?: string;
-            };
-            country: string | null;
-            currency: string | null;
-            timezone: string | null;
-            locale: string | null;
-            weightUnit: ("kg" | "g" | "lb" | "oz") | null;
-            brand: {
-                primaryColor?: string;
-                accentColor?: string;
-            };
-            publicUrl: string | null;
-            logoUrl: string | null;
-            faviconUrl: string | null;
-            launchedAt: string | null;
-        };
-        Staff: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            email: string;
-            role: string;
-            roleName: string;
-            permissions: string[];
-            totpEnabled: boolean;
-            twoFactorSetupRequired: boolean;
-            lastLoginAt: string | null;
-        };
-        SetupStatus: {
-            required: boolean;
-            step: "token" | ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review");
-        };
-        Settings: {
-            storage: {
-                provider: string;
-                /** @enum {string} */
-                mode: "test" | "live";
-            };
-            email: {
-                provider: string;
-                /** @enum {string} */
-                mode: "test" | "live";
-            } | null;
-            /** @enum {string} */
-            paymentsMode: "test" | "live";
-            consentBanner: boolean;
-            shipping: {
-                zoneName: string;
-                countries: string[];
-                rateName: string;
-                rateAmount: number;
-                freeOver: number | null;
-            };
-            tax: {
-                /** @enum {string} */
-                mode: "india_gst" | "generic";
-                pricesIncludeTax: boolean;
-                defaultRateBps: number;
-                gstin?: string;
-                registeredState?: string;
-                label?: string;
-                taxShipping?: boolean;
-            };
-            checkout?: {
-                reservationMinutes: number;
-                orderPrefix: string;
-                requirePhone: boolean;
-                /** @enum {string} */
-                customerAuth: "otp" | "password";
-            };
-            notifications?: {
-                abandonedCheckoutEnabled: boolean;
-                abandonedCheckoutDelayMinutes: number;
-                merchantEmails: string[];
-                alertNewOrder: boolean;
-                alertPaidOrder: boolean;
-            };
-            security?: {
-                requireTwoFactor: boolean;
-            };
-        };
-        WizardState: {
-            /** Format: uuid */
-            storeId: string;
-            /** @enum {string} */
-            currentStep: "owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review";
-            completedSteps: ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review")[];
-            owner: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                email: string;
-                totpEnabled: boolean;
-            } | null;
-            store: components["schemas"]["Store"];
-            credentials: components["schemas"]["CredentialSummary"][];
-            settings: components["schemas"]["Settings"];
-            shipFrom: {
-                name: string;
-                address: {
-                    line1?: string;
-                    line2?: string;
-                    city?: string;
-                    province?: string;
-                    postalCode?: string;
-                    country?: string;
-                };
-            } | null;
-            providers: components["schemas"]["ProviderDescriptor"][];
-        };
-        LoginResponse: {
-            /** @constant */
-            status: "ok";
-            staff: components["schemas"]["Staff"];
-            csrf: string;
-        } | {
-            /** @constant */
-            status: "totp_required";
-            challenge: string;
-        };
-        TotpEnrollment: {
-            secret: string;
-            otpauthUrl: string;
-        };
-        AuditEntry: {
-            /** Format: uuid */
-            id: string;
-            actorType: string;
-            actorId: string | null;
-            action: string;
-            resourceType: string | null;
-            resourceId: string | null;
-            ip: string | null;
-            metadata: {
-                [key: string]: unknown;
-            };
-            createdAt: string;
-        };
-        Me: {
-            staff: components["schemas"]["Staff"];
-            store: components["schemas"]["Store"];
-            csrf: string;
-            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read" | "*")[];
-        };
-        StorefrontStore: {
-            setupRequired: boolean;
-            store: {
-                name: string;
-                logoUrl: string | null;
-                faviconUrl: string | null;
-                brand: {
-                    primaryColor?: string;
-                    accentColor?: string;
-                };
-                currency: string | null;
-                locale: string | null;
-                publicUrl: string | null;
-                email: string | null;
-                phone: string | null;
-                country: string | null;
-                address: {
-                    line1?: string;
-                    line2?: string;
-                    city?: string;
-                    province?: string;
-                    postalCode?: string;
-                    country?: string;
-                };
-            } | null;
+            status: "running" | "completed" | "failed";
+            storageProvider: string;
+            prefix: string;
+            dbBytes: number | null;
+            mediaCount: number | null;
+            mediaCopied: number | null;
+            fingerprint: string | null;
+            error: string | null;
+            startedAt: unknown;
+            finishedAt: unknown | null;
+            createdAt: unknown;
         };
         Media: {
             /** Format: uuid */
@@ -5292,7 +5585,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "product_import" | "product_export" | "media_migration";
+            type: "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
             /** @enum {string} */
             status: "queued" | "running" | "completed" | "failed";
             processed: number;
@@ -5420,6 +5713,335 @@ export interface components {
             items: components["schemas"]["ProductCard"][];
             total: number;
             nextCursor: string | null;
+        };
+        Error: {
+            error: {
+                code: string;
+                message: string;
+                details?: unknown;
+            };
+        };
+        TestResult: {
+            ok: boolean;
+            message?: string;
+            error?: string;
+        };
+        CredentialSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
+            provider: string;
+            /** @enum {string} */
+            mode: "test" | "live";
+            enabled: boolean;
+            config: {
+                [key: string]: unknown;
+            };
+            /** @constant */
+            configured: true;
+            last4: string | null;
+            secretFields: string[];
+            updatedAt: string;
+        };
+        ProviderDescriptor: {
+            id: string;
+            /** @enum {string} */
+            kind: "payment" | "storage" | "email" | "analytics" | "shipping";
+            displayName: string;
+            description?: string;
+            docsUrl?: string;
+            /** @enum {string} */
+            status: "available" | "coming_soon";
+            readonly modes: ("test" | "live")[];
+            configSchema: {
+                [key: string]: unknown;
+            } | null;
+            secretsSchema: {
+                [key: string]: unknown;
+            } | null;
+            readonly webhookEvents: string[];
+        };
+        Store: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "setup" | "active";
+            name: string;
+            legalName: string | null;
+            email: string | null;
+            phone: string | null;
+            address: {
+                line1?: string;
+                line2?: string;
+                city?: string;
+                province?: string;
+                postalCode?: string;
+                country?: string;
+            };
+            country: string | null;
+            currency: string | null;
+            timezone: string | null;
+            locale: string | null;
+            weightUnit: ("kg" | "g" | "lb" | "oz") | null;
+            brand: {
+                primaryColor?: string;
+                accentColor?: string;
+            };
+            publicUrl: string | null;
+            logoUrl: string | null;
+            faviconUrl: string | null;
+            launchedAt: string | null;
+        };
+        Staff: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            role: string;
+            roleName: string;
+            permissions: string[];
+            totpEnabled: boolean;
+            twoFactorSetupRequired: boolean;
+            lastLoginAt: string | null;
+        };
+        SetupStatus: {
+            required: boolean;
+            step: "token" | ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review");
+        };
+        Settings: {
+            storage: {
+                provider: string;
+                /** @enum {string} */
+                mode: "test" | "live";
+            };
+            email: {
+                provider: string;
+                /** @enum {string} */
+                mode: "test" | "live";
+            } | null;
+            /** @enum {string} */
+            paymentsMode: "test" | "live";
+            consentBanner: boolean;
+            shipping: {
+                zoneName: string;
+                countries: string[];
+                rateName: string;
+                rateAmount: number;
+                freeOver: number | null;
+            };
+            tax: {
+                /** @enum {string} */
+                mode: "india_gst" | "generic";
+                pricesIncludeTax: boolean;
+                defaultRateBps: number;
+                gstin?: string;
+                registeredState?: string;
+                label?: string;
+                taxShipping?: boolean;
+            };
+            checkout?: {
+                reservationMinutes: number;
+                orderPrefix: string;
+                requirePhone: boolean;
+                /** @enum {string} */
+                customerAuth: "otp" | "password";
+            };
+            notifications?: {
+                abandonedCheckoutEnabled: boolean;
+                abandonedCheckoutDelayMinutes: number;
+                merchantEmails: string[];
+                alertNewOrder: boolean;
+                alertPaidOrder: boolean;
+            };
+            security?: {
+                requireTwoFactor: boolean;
+            };
+            markets?: {
+                currencies: {
+                    code: string;
+                    rate: number;
+                }[];
+                locales: string[];
+            };
+        };
+        WizardState: {
+            /** Format: uuid */
+            storeId: string;
+            /** @enum {string} */
+            currentStep: "owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review";
+            completedSteps: ("owner" | "storage" | "store" | "payments" | "email" | "analytics" | "shipping_tax" | "review")[];
+            owner: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+                totpEnabled: boolean;
+            } | null;
+            store: components["schemas"]["Store"];
+            credentials: components["schemas"]["CredentialSummary"][];
+            settings: components["schemas"]["Settings"];
+            shipFrom: {
+                name: string;
+                address: {
+                    line1?: string;
+                    line2?: string;
+                    city?: string;
+                    province?: string;
+                    postalCode?: string;
+                    country?: string;
+                };
+            } | null;
+            providers: components["schemas"]["ProviderDescriptor"][];
+        };
+        LoginResponse: {
+            /** @constant */
+            status: "ok";
+            staff: components["schemas"]["Staff"];
+            csrf: string;
+        } | {
+            /** @constant */
+            status: "totp_required";
+            challenge: string;
+        };
+        TotpEnrollment: {
+            secret: string;
+            otpauthUrl: string;
+        };
+        AuditEntry: {
+            /** Format: uuid */
+            id: string;
+            actorType: string;
+            actorId: string | null;
+            action: string;
+            resourceType: string | null;
+            resourceId: string | null;
+            ip: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+            createdAt: string;
+        };
+        Me: {
+            staff: components["schemas"]["Staff"];
+            store: components["schemas"]["Store"];
+            csrf: string;
+            permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read" | "*")[];
+        };
+        StorefrontStore: {
+            setupRequired: boolean;
+            store: {
+                name: string;
+                logoUrl: string | null;
+                faviconUrl: string | null;
+                brand: {
+                    primaryColor?: string;
+                    accentColor?: string;
+                };
+                currency: string | null;
+                locale: string | null;
+                publicUrl: string | null;
+                email: string | null;
+                phone: string | null;
+                country: string | null;
+                address: {
+                    line1?: string;
+                    line2?: string;
+                    city?: string;
+                    province?: string;
+                    postalCode?: string;
+                    country?: string;
+                };
+            } | null;
+        };
+        ApiKey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            prefix: string;
+            scopes: string[];
+            rateLimitPerMinute: number;
+            createdBy: string | null;
+            lastUsedAt: string | null;
+            lastUsedIp: string | null;
+            expiresAt: string | null;
+            revokedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        WebhookSubscription: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            topics: string[];
+            description: string | null;
+            enabled: boolean;
+            disabledAt: string | null;
+            disabledReason: string | null;
+            consecutiveFailures: number;
+            appInstallationId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WebhookDelivery: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subscriptionId: string;
+            /** Format: uuid */
+            eventId: string;
+            topic: string;
+            payload: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "pending" | "success" | "failed";
+            attempts: number;
+            responseStatus: number | null;
+            responseBody: string | null;
+            error: string | null;
+            durationMs: number | null;
+            lastAttemptAt: string | null;
+            deliveredAt: string | null;
+            replayOf: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AppListing: {
+            key: string;
+            name: string;
+            version: string;
+            description: string | null;
+            author: string | null;
+            permissions: string[];
+            capabilities: {
+                providers: {
+                    kind: string;
+                    id: string;
+                    displayName: string;
+                }[];
+                adminPages: {
+                    slug: string;
+                    title: string;
+                    external: boolean;
+                }[];
+                storefrontSections: {
+                    type: string;
+                    name: string;
+                }[];
+                webhookTopics: string[];
+                routes: {
+                    method: string;
+                    path: string;
+                    public: boolean;
+                }[];
+            };
+            available: boolean;
+            installed: boolean;
+            installedVersion: string | null;
+            installedAt: string | null;
         };
         MailingAddress: {
             firstName?: string | null;
@@ -6711,6 +7333,25 @@ export interface components {
                 path: string;
                 updatedAt: string;
             }[];
+        };
+        Backup: {
+            /** Format: uuid */
+            id: string;
+            trigger: string;
+            /** @enum {string} */
+            status: "running" | "completed" | "failed";
+            storageProvider: string;
+            prefix: string;
+            dbBytes: number | null;
+            mediaCount: number | null;
+            mediaCopied: number | null;
+            fingerprint: string | null;
+            error: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            finishedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: never;
@@ -10035,7 +10676,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "storage.active" | "email.active" | "analytics.consentBanner" | "payments.mode" | "shipping.defaults" | "tax.config" | "checkout.config" | "notifications.config" | "security.config" | "notifications.templates";
+                key: "storage.active" | "email.active" | "analytics.consentBanner" | "payments.mode" | "shipping.defaults" | "tax.config" | "checkout.config" | "notifications.config" | "security.config" | "markets.config" | "backups.config" | "notifications.templates";
             };
             cookie?: never;
         };
@@ -13773,7 +14414,7 @@ export interface operations {
     listJobs: {
         parameters: {
             query?: {
-                type?: "product_import" | "product_export" | "media_migration";
+                type?: "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
             };
             header?: never;
             path?: never;
@@ -21879,7 +22520,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read")[];
+                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read")[];
                 };
             };
         };
@@ -22000,7 +22641,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
-                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "audit:read")[];
+                    permissions: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:security" | "settings:staff" | "settings:api" | "settings:apps" | "settings:backups" | "settings:imports" | "audit:read")[];
                 };
             };
         };
@@ -26950,7 +27591,9 @@ export interface operations {
     };
     getStorefrontPage: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: never;
             path: {
                 handle: string;
@@ -28344,6 +28987,7 @@ export interface operations {
     listStorefrontProducts: {
         parameters: {
             query?: {
+                locale?: string;
                 sort?: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
                 limit?: number;
                 cursor?: string;
@@ -28465,7 +29109,9 @@ export interface operations {
     };
     getStorefrontProduct: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: never;
             path: {
                 handle: string;
@@ -28690,7 +29336,9 @@ export interface operations {
     };
     getStorefrontCollection: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: string;
+            };
             header?: never;
             path: {
                 handle: string;
@@ -28803,6 +29451,7 @@ export interface operations {
     listStorefrontCollectionProducts: {
         parameters: {
             query?: {
+                locale?: string;
                 sort?: "manual" | "best_selling" | "title_asc" | "title_desc" | "price_asc" | "price_desc" | "created_desc" | "created_asc";
                 limit?: number;
                 cursor?: string;
@@ -29056,6 +29705,240 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStorefrontMarkets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        currency: string;
+                        currencies: {
+                            code: string;
+                            rate: number;
+                        }[];
+                        locale: string;
+                        locales: string[];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getThemeStrings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        strings: {
+                            [key: string]: string;
+                        };
+                    };
                 };
             };
             /** @description Default Response */
@@ -32283,6 +33166,2637 @@ export interface operations {
                         ok: true;
                         received: number;
                         applied: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listApiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        keys: components["schemas"]["ApiKey"][];
+                        scopes: string[];
+                    };
+                };
+            };
+        };
+    };
+    createApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    scopes: ("home:read" | "products:read" | "products:write" | "orders:read" | "orders:write" | "orders:refund" | "orders:fulfill" | "orders:returns" | "discounts:read" | "discounts:write" | "gift_cards:read" | "gift_cards:write" | "reports:read" | "customers:read" | "customers:write" | "content:write" | "analytics:read" | "settings:read" | "settings:general" | "settings:storage" | "settings:payments" | "settings:email" | "settings:analytics" | "settings:shipping" | "settings:tax" | "settings:backups" | "settings:imports" | "audit:read")[];
+                    expiresAt?: unknown | null;
+                    /** @default 120 */
+                    rateLimitPerMinute?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        apiKey: components["schemas"]["ApiKey"];
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhooks: components["schemas"]["WebhookSubscription"][];
+                        topics: string[];
+                    };
+                };
+            };
+        };
+    };
+    createWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    topics: ("orders/create" | "orders/paid" | "orders/cancelled" | "orders/fulfilled" | "refunds/create" | "products/create" | "products/update" | "products/delete" | "collections/create" | "collections/update" | "collections/delete" | "customers/create" | "app/uninstalled")[];
+                    description?: string | null;
+                    /** @default true */
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhook: components["schemas"]["WebhookSubscription"];
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    topics: ("orders/create" | "orders/paid" | "orders/cancelled" | "orders/fulfilled" | "refunds/create" | "products/create" | "products/update" | "products/delete" | "collections/create" | "collections/update" | "collections/delete" | "customers/create" | "app/uninstalled")[];
+                    description?: string | null;
+                    /** @default true */
+                    enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSubscription"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rotateWebhookSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        secret: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    testWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        status: number | null;
+                        error?: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replayFailedWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        replayed: number;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listWebhookDeliveries: {
+        parameters: {
+            query?: {
+                subscriptionId?: string;
+                status?: "pending" | "success" | "failed";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WebhookDelivery"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    replayWebhookDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        deliveryId: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startShopifyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shopDomain: string;
+                    accessToken: string;
+                    /**
+                     * @default [
+                     *       "products",
+                     *       "collections",
+                     *       "customers",
+                     *       "orders",
+                     *       "pages"
+                     *     ]
+                     */
+                    resources?: ("products" | "collections" | "customers" | "orders" | "pages")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startWooCommerceImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTranslations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+                resourceType: "product" | "collection" | "page" | "theme";
+                resourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fields: {
+                            [key: string]: string;
+                        };
+                        translatable: string[];
+                    };
+                };
+            };
+        };
+    };
+    saveTranslations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locale: string;
+                resourceType: "product" | "collection" | "page" | "theme";
+                resourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fields: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fields: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBackups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        backups: components["schemas"]["Backup"][];
+                        config: {
+                            enabled: boolean;
+                            intervalHours: number;
+                            retain: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    startBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backup"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    downloadBackupFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: "db.dump" | "manifest.json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    importHistoricalOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    externalId: string;
+                    name?: string | null;
+                    email?: string | null;
+                    phone?: string | null;
+                    currency: string;
+                    placedAt: unknown;
+                    lines: {
+                        title: string;
+                        variantTitle?: string | null;
+                        sku?: string | null;
+                        quantity: number;
+                        unitPrice: number;
+                    }[];
+                    subtotal?: number;
+                    /** @default 0 */
+                    shippingTotal?: number;
+                    /** @default 0 */
+                    discountTotal?: number;
+                    /** @default 0 */
+                    taxTotal?: number;
+                    total: number;
+                    /** @default 0 */
+                    amountRefunded?: number;
+                    /** @enum {string} */
+                    financialStatus: "pending" | "authorized" | "paid" | "partially_paid" | "partially_refunded" | "refunded" | "voided";
+                    /**
+                     * @default unfulfilled
+                     * @enum {string}
+                     */
+                    fulfillmentStatus?: "unfulfilled" | "partially_fulfilled" | "fulfilled" | "returned";
+                    /**
+                     * @default closed
+                     * @enum {string}
+                     */
+                    status?: "open" | "closed" | "cancelled";
+                    paymentProvider?: string | null;
+                    shippingAddress?: {
+                        [key: string]: unknown;
+                    } | null;
+                    note?: string | null;
+                    /** @default [] */
+                    tags?: string[];
+                    /** @default false */
+                    marketingConsent?: boolean;
+                    source: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        created: boolean;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    importMediaFromUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    alt?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lookupByHandle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource: "products" | "collections";
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apps: components["schemas"]["AppListing"][];
+                        errors: {
+                            source: string;
+                            error: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    installApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    permissions: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        appSecret: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    uninstallApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAppPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pages: {
+                            app: string;
+                            appName: string;
+                            slug: string;
+                            title: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    openAppPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        src: string;
+                        title: string;
+                    };
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Default Response */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAppSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sections: {
+                            app: string;
+                            type: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    renderAppSection: {
+        parameters: {
+            query?: {
+                settings?: string;
+            };
+            header?: never;
+            path: {
+                app: string;
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
                     };
                 };
             };

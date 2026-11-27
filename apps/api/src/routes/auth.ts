@@ -81,7 +81,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AppDeps; config: Config }
       return {
         staff: await staffView(deps.db, staff!),
         store: await storeView(deps, await getStore(deps.db, s.storeId)),
-        csrf: s.session.csrf,
+        csrf: s.session?.csrf ?? "",
         permissions: s.permissions as never,
       };
     },
@@ -109,7 +109,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: AppDeps; config: Config }
       schema: { tags, operationId: "disableTotp", body: z.object({ password: z.string().min(1) }), response: { 200: okBody, ...errorResponses } },
     },
     async (req) => {
-      await disableTotp(deps, actorOf(req), req.staff!.storeId, req.staff!.id, req.body.password, req.staff!.token);
+      await disableTotp(deps, actorOf(req), req.staff!.storeId, req.staff!.id, req.body.password, req.staff!.token ?? undefined);
       return { ok: true as const };
     },
   );

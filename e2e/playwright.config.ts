@@ -29,5 +29,7 @@ export default defineConfig({
     { name: "operations", testMatch: /operations\.spec\.ts/, dependencies: ["checkout"], use: { ...devices["Desktop Chrome"] } },
     // Phase 5: theme editor, consent-gated analytics, SEO and CMS.
     { name: "storefront", testMatch: /storefront\.spec\.ts/, dependencies: ["catalog"], use: { ...devices["Desktop Chrome"] } },
+    // Phase 6: API keys, webhooks through an outage, the demo-pay app, CSP, backups.
+    { name: "platform", testMatch: /platform\.spec\.ts/, dependencies: ["checkout"], use: { ...devices["Desktop Chrome"] } },
   ],
 });

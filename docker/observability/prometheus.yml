@@ -1,0 +1,12 @@
+# Scrapes Shopkit's api and worker (compose profile "observability").
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: shopkit-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:4000"]
+  - job_name: shopkit-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker:4100"]

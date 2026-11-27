@@ -361,7 +361,7 @@ export const catalogRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (ap
       schema: {
         tags,
         operationId: "listJobs",
-        querystring: z.object({ type: z.enum(["product_import", "product_export", "media_migration"]).optional() }),
+        querystring: z.object({ type: z.enum(["product_import", "product_export", "media_migration", "shopify_import", "woocommerce_import"]).optional() }),
         response: { 200: z.array(jobSchema) },
       },
     },

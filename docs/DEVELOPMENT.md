@@ -151,3 +151,15 @@ Implement a `ProviderDefinition` in `packages/providers/src/<kind>/` (zod `confi
 with `.meta({ title, description })`, `create(ctx)` returning the SPEC §7 methods), register it in
 `default-registry.ts`, and add tests (msw for HTTP APIs, a container for protocols). The admin form is
 generated from the schemas automatically.
+
+## Platform (Phase 6)
+
+- **Apps:** put packages in `SHOPKIT_APPS_DIR` (dev default `./data/apps`); the e2e overlay mounts
+  `examples/apps`. API tests load them with `makeHarness({}, { appsDir })`.
+- **Backups:** tests and `backup:*` commands need `pg_dump`/`pg_restore` 17 on `PATH`.
+- **Outbound URLs:** `OUTBOUND_ALLOW_PRIVATE_URLS=true` lets webhooks/app callbacks reach private addresses (tests
+  and the e2e stack only).
+- **Restore drill:** `COMPOSE_FILE=docker-compose.yml:docker-compose.e2e.yml ./scripts/restore-drill.sh`.
+- **Load test:** `k6 run -e BASE_URL=https://localhost:8443 e2e/load/storefront.js` (after the e2e suite).
+- **Helm on kind:** `./scripts/helm-kind-smoke.sh` (needs docker, kind, helm, kubectl).
+- **Docs site:** `pnpm --filter @shopkit/docs dev`.

@@ -30,6 +30,16 @@ export const EMAIL_TEMPLATES = {
     ),
     text: `Hi ${d.ownerName},\n\nYour store is live at ${d.shopUrl}.\nOpen your admin to add products: ${d.adminUrl}`,
   }),
+  /** Staff alert from the platform (webhook auto-disabled, backup failed, import finished). */
+  "platform-alert": (d: { storeName: string; title: string; message: string; actionUrl: string; actionLabel?: string }): RenderedEmail => ({
+    subject: `[${d.storeName}] ${d.title}`,
+    html: layout(
+      d.storeName,
+      `<p style="font-weight:600">${escapeHtml(d.title)}</p><p>${escapeHtml(d.message)}</p>` +
+        `<p><a href="${escapeHtml(d.actionUrl)}">${escapeHtml(d.actionLabel ?? "Open in admin")}</a></p>`,
+    ),
+    text: `${d.title}\n\n${d.message}\n\n${d.actionUrl}`,
+  }),
 } as const;
 export type EmailTemplate = keyof typeof EMAIL_TEMPLATES;
 

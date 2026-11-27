@@ -128,6 +128,7 @@ export const settingsView = z
       })
       .optional(),
     security: z.object({ requireTwoFactor: z.boolean() }).optional(),
+    markets: z.object({ currencies: z.array(z.object({ code: z.string(), rate: z.number() })), locales: z.array(z.string()) }).optional(),
   })
   .meta({ id: "Settings" });
 

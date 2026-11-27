@@ -1,4 +1,5 @@
 import { outboxEvents, sql, type Db, type Executor } from "@shopkit/db";
+import { traceCarrier } from "./telemetry.js";
 
 export const OUTBOX_EVENT_TYPES = [
   "store.launched",
@@ -30,6 +31,15 @@ export const OUTBOX_EVENT_TYPES = [
   "theme.published",
   "content.updated",
   "redirect.updated",
+  "customer.created",
+  "webhook.replay_requested",
+  "webhook.disabled",
+  "app.installed",
+  "app.uninstalled",
+  "backup.requested",
+  "backup.failed",
+  "import.finished",
+  "translation.updated",
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 
@@ -47,9 +57,12 @@ export async function enqueueEvent(
   tx: Executor,
   event: { storeId: string; type: OutboxEventType; payload?: Record<string, unknown> },
 ): Promise<string> {
+  // Carry the caller's trace into the worker (api → outbox → queue job), when tracing is on.
+  const trace = traceCarrier();
+  const payload = Object.keys(trace).length ? { ...event.payload, _trace: trace } : (event.payload ?? {});
   const [row] = await tx
     .insert(outboxEvents)
-    .values({ storeId: event.storeId, type: event.type, payload: event.payload ?? {} })
+    .values({ storeId: event.storeId, type: event.type, payload })
     .returning({ id: outboxEvents.id });
   return row!.id;
 }

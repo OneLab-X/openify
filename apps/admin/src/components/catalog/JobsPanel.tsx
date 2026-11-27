@@ -28,7 +28,8 @@ export function useJobs(initial: Job[]) {
 export function JobRow({ job }: { job: Job }) {
   const pct = job.total ? Math.round((job.processed / job.total) * 100) : job.status === "completed" ? 100 : 0;
   const result = job.result as Record<string, number | string | boolean>;
-  const label = job.type === "product_import" ? "Import" : job.type === "product_export" ? "Export" : "Media migration";
+  const LABELS: Record<Job["type"], string> = { product_import: "Import", product_export: "Export", media_migration: "Media migration", shopify_import: "Shopify import", woocommerce_import: "WooCommerce import" };
+  const label = LABELS[job.type];
   return (
     <li className="grid gap-2 border-t border-border py-3 first:border-t-0" data-testid={`job-${job.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -44,8 +45,14 @@ export function JobRow({ job }: { job: Job }) {
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {job.processed}
         {job.total !== null ? ` of ${job.total}` : ""} processed
-        {job.type === "product_import" && job.status === "completed" ? ` · ${String(result.created ?? 0)} created, ${String(result.updated ?? 0)} updated` : ""}
+        {(job.type === "product_import" || job.type === "woocommerce_import") && job.status === "completed" ? ` · ${String(result.created ?? 0)} created, ${String(result.updated ?? 0)} updated` : ""}
         {job.type === "media_migration" && job.status === "completed" ? ` · ${String(result.moved ?? 0)} moved${result.activated ? ", new provider active" : ""}` : ""}
+        {job.type === "shopify_import" && job.status === "completed"
+          ? ` · ${Object.entries(result)
+              .filter(([k]) => k !== "total")
+              .map(([k, v]) => `${k}: ${(v as unknown as { created: number }).created} new, ${(v as unknown as { updated: number }).updated} updated`)
+              .join("; ")}`
+          : ""}
         {job.errorCount ? ` · ${job.errorCount} error(s)` : ""}
       </p>
       <div className="flex gap-3 text-sm">

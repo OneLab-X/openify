@@ -11,8 +11,10 @@ import { getSetting, setSetting } from "../settings.js";
 import { getStore } from "../stores.js";
 import { exportShopifyCsv, importParsedProduct, parseShopifyCsv } from "./csv.js";
 import { productListQuery } from "./products.js";
+import { parseWooCommerceCsv, prepareShopifyJob, runShopifyImport, type shopifyImportInput } from "../platform/importers.js";
+import type { z } from "zod";
 
-type JobType = "product_import" | "product_export" | "media_migration";
+type JobType = "product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import";
 type JobRow = typeof jobsLog.$inferSelect;
 const MAX_ERRORS = 1000;
 
@@ -76,6 +78,25 @@ export async function startProductImport(deps: CoreDeps, actor: Actor, storeId: 
   return startJob(deps, actor, storeId, "product_import", { key, provider: providerId, filename: file.filename.slice(0, 200) }, id);
 }
 
+/** Shopify Admin API import (products, collections, customers, orders, pages). The token is sealed. */
+export async function startShopifyImport(deps: CoreDeps, actor: Actor, storeId: string, input: z.input<typeof shopifyImportInput>) {
+  const id = uuidv7();
+  const job = prepareShopifyJob(deps, storeId, id, input);
+  return startJob(deps, actor, storeId, "shopify_import", job, id);
+}
+
+/** WooCommerce product export CSV: stored like a Shopify CSV, then imported in the background. */
+export async function startWooCommerceImport(deps: CoreDeps, actor: Actor, storeId: string, file: { filename: string; data: Buffer }) {
+  if (file.data.length === 0) throw new AppError("validation_failed", "The file is empty");
+  const head = file.data.subarray(0, 4096).toString("utf8");
+  if (!/(^|,)"?Type"?(,|$)/m.test(head.split("\n")[0] ?? "") || !/"?Name"?/.test(head)) throw new AppError("validation_failed", "This is not a WooCommerce product export (needs Type and Name columns)");
+  const { provider, id: providerId } = await activeStorage(deps, storeId);
+  const id = uuidv7();
+  const key = `imports/${id}.csv`;
+  await provider.put(key, file.data, { contentType: "text/csv" });
+  return startJob(deps, actor, storeId, "woocommerce_import", { key, provider: providerId, filename: file.filename.slice(0, 200) }, id);
+}
+
 export async function startProductExport(deps: CoreDeps, actor: Actor, storeId: string, filter: Record<string, unknown> = {}) {
   const parsed = productListQuery.omit({ cursor: true, limit: true, sort: true }).parse(filter);
   return startJob(deps, actor, storeId, "product_export", { filter: parsed, filename: `products-${new Date().toISOString().slice(0, 10)}.csv` });
@@ -126,7 +147,13 @@ export async function runJob(deps: CoreDeps, jobId: string, opts: RunJobOptions 
   const progress = new Progress(deps, jobId);
   try {
     let result: { result: Record<string, unknown>; errors: JobError[] };
-    if (row.type === "product_import") result = await runImport(deps, actor, row, progress, opts);
+    if (row.type === "product_import" || row.type === "woocommerce_import") result = await runImport(deps, actor, row, progress, opts);
+    else if (row.type === "shopify_import") {
+      const store = await getStore(deps.db, row.storeId);
+      result = await runShopifyImport(deps, actor, row, progress, { allowPrivateUrls: opts.allowPrivateUrls ?? false, currency: store.currency ?? "USD" });
+      // The token is only needed while the job runs.
+      await deps.db.update(jobsLog).set({ input: { ...row.input, token: null } }).where(eq(jobsLog.id, jobId));
+    }
     else if (row.type === "product_export") result = await runExport(deps, row, progress);
     else result = await runMigration(deps, actor, row, progress);
     const errors = result.errors.slice(0, MAX_ERRORS);
@@ -156,7 +183,8 @@ async function runImport(deps: CoreDeps, actor: Actor, row: JobRow, progress: Pr
   const object = await storage.get(row.input.key as string);
   if (!object) throw new Error("The uploaded file is missing from storage");
   const store = await getStore(deps.db, row.storeId);
-  const parsed = await parseShopifyCsv(await readAll(object.body), { currency: store.currency ?? "USD", weightUnit: store.weightUnit ?? "kg" });
+  const raw = await readAll(object.body);
+  const parsed = row.type === "woocommerce_import" ? parseWooCommerceCsv(raw, store.currency ?? "USD") : await parseShopifyCsv(raw, { currency: store.currency ?? "USD", weightUnit: store.weightUnit ?? "kg" });
   const errors: JobError[] = [...parsed.errors];
   let created = 0;
   let updated = 0;

@@ -228,7 +228,7 @@ export const metafieldDefinitionSchema = z
 export const jobSchema = z
   .object({
     id: z.uuid(),
-    type: z.enum(["product_import", "product_export", "media_migration"]),
+    type: z.enum(["product_import", "product_export", "media_migration", "shopify_import", "woocommerce_import"]),
     status: z.enum(["queued", "running", "completed", "failed"]),
     processed: z.number().int(),
     total: z.number().int().nullable(),
@@ -335,6 +335,8 @@ export const searchResultSchema = z
 
 const list = z.union([z.string(), z.array(z.string())]).optional();
 export const storefrontListQuerySchema = z.object({
+  /** Translate titles into this storefront locale (markets). */
+  locale: z.string().max(10).optional(),
   sort: z.enum(STOREFRONT_SORTS).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().max(500).optional(),

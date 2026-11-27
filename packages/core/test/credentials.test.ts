@@ -5,6 +5,7 @@ import {
   deleteCredential, listCredentials, loadProvider, rotateKeys, testCredential, upsertCredential, verifyKeys, clearSecretCache,
 } from "../src/credentials.js";
 import { AppError } from "../src/errors.js";
+import { createWebhook, deleteWebhook, rotateWebhookSecret } from "../src/platform/webhooks.js";
 import { ACTOR, makeDeps, masterKey, type TestDeps } from "./harness.js";
 
 let deps: TestDeps;
@@ -93,17 +94,21 @@ describe("credentials", () => {
     const ring = loadKeyring({ SHOPKIT_MASTER_KEY_1: k1, SHOPKIT_MASTER_KEY_2: k2, SHOPKIT_MASTER_KEY_VERSION: "1" });
     const d = { ...deps, keyring: ring };
     await upsertCredential(d, ACTOR, rzp(), { config: { keyId: "rzp_test_a" }, secrets: { keySecret: SECRET } });
+    // Phase 6 sealed columns (webhook signing secrets) rotate with everything else.
+    const hook = await createWebhook({ ...d, allowPrivateUrls: true }, ACTOR, storeId, { url: "http://127.0.0.1:9/hooks", topics: ["orders/paid"] });
     await expect(rotateKeys(d, 3)).rejects.toThrow(/not loaded/);
-    expect(await rotateKeys(d, 2)).toEqual({ credentials: 1, totp: 0 });
-    expect(await rotateKeys(d, 2)).toEqual({ credentials: 0, totp: 0 });
+    expect(await rotateKeys(d, 2)).toEqual({ credentials: 1, totp: 0, other: 1 });
+    expect(await rotateKeys(d, 2)).toEqual({ credentials: 0, totp: 0, other: 0 });
     const [row] = await deps.db.select().from(providerCredentials);
     expect(row!.keyVersion).toBe(2);
     expect(row!.rotatedAt).not.toBeNull();
 
     const onlyV2 = { ...deps, keyring: loadKeyring({ SHOPKIT_MASTER_KEY_2: k2, SHOPKIT_MASTER_KEY_VERSION: "2" }) };
-    expect(await verifyKeys(onlyV2)).toEqual({ checked: 1, failed: [] });
+    expect(await verifyKeys(onlyV2)).toEqual({ checked: 2, failed: [] });
+    expect((await rotateWebhookSecret(onlyV2, ACTOR, storeId, hook.webhook.id)).secret).toMatch(/^whsec_/);
     const wrong = { ...deps, keyring: loadKeyring({ SHOPKIT_MASTER_KEY_2: masterKey(), SHOPKIT_MASTER_KEY_VERSION: "2" }) };
-    expect((await verifyKeys(wrong)).failed).toHaveLength(1);
+    expect((await verifyKeys(wrong)).failed).toHaveLength(2);
+    await deleteWebhook(onlyV2, ACTOR, storeId, hook.webhook.id);
 
     const flipped = Buffer.from(row!.ciphertext);
     flipped[0] = flipped[0]! ^ 1;

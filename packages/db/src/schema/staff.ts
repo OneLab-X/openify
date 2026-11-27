@@ -91,6 +91,9 @@ export const apiKeys = pgTable(
     prefix: text().notNull(),
     keyHash: text().notNull(),
     scopes: text().array().notNull(),
+    /** Requests per minute for this key (SPEC §9 rate limits per key). */
+    rateLimitPerMinute: integer().notNull().default(120),
+    lastUsedIp: text(),
     createdBy: uuid().references(() => staffUsers.id, { onDelete: "set null" }),
     lastUsedAt: timestamp({ withTimezone: true }),
     expiresAt: timestamp({ withTimezone: true }),

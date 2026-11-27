@@ -1,4 +1,6 @@
 import { createServer } from "node:http";
+import { activeTraceId, metrics } from "@shopkit/core";
+import { sql } from "@shopkit/db";
 import { pino } from "pino";
 import { loadWorkerConfig } from "./config.js";
 import { createRuntime } from "./runtime.js";
@@ -6,9 +8,14 @@ import { createRuntime } from "./runtime.js";
 const config = loadWorkerConfig();
 const logger = pino({
   level: config.LOG_LEVEL,
-  redact: { paths: ["*.password", "*.secret", "*.secrets", "*.apiKey", "*.token", "*.keySecret"], censor: "[redacted]" },
+  redact: { paths: ["*.password", "*.secret", "*.secrets", "*.apiKey", "*.token", "*.keySecret", "*.accessToken"], censor: "[redacted]" },
+  mixin() {
+    const traceId = activeTraceId();
+    return traceId ? { traceId } : {};
+  },
 });
 const rt = createRuntime(config, logger);
+await rt.loadApps().catch((err: unknown) => logger.error({ err }, "could not load apps"));
 
 let healthy = true;
 let stopping = false;
@@ -28,8 +35,21 @@ async function loop() {
 const running = loop();
 rt.scheduleRecurring().catch((err: unknown) => logger.error({ err }, "could not schedule recurring jobs"));
 
+/** /healthz (dispatch loop alive), /readyz (Postgres + Redis), /metrics (Prometheus). `/` = /healthz. */
 const health = createServer((req, res) => {
-  res.writeHead(healthy ? 200 : 503, { "content-type": "application/json" }).end(JSON.stringify({ ok: healthy }));
+  const path = (req.url ?? "/").split("?")[0];
+  const json = (status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+  if (path === "/metrics") {
+    void metrics.render().then((text) => res.writeHead(200, { "content-type": "text/plain; version=0.0.4; charset=utf-8" }).end(text));
+    return;
+  }
+  if (path === "/readyz") {
+    void Promise.all([rt.deps.db.execute(sql`select 1`), rt.deps.redis.ping()])
+      .then(() => json(200, { ok: true }))
+      .catch(() => json(503, { ok: false }));
+    return;
+  }
+  json(healthy ? 200 : 503, { ok: healthy });
 }).listen(config.HEALTH_PORT);
 logger.info({ port: config.HEALTH_PORT }, "worker started");
 

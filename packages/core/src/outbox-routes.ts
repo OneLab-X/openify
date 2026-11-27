@@ -5,6 +5,8 @@ import { merchantRecipients, type NotificationTemplate } from "./emails/notifica
 import { enabledAnalyticsProviders } from "./content/analytics.js";
 import { getSetting } from "./settings.js";
 import type { OutboxEvent } from "./outbox.js";
+import { EVENT_TOPICS } from "./platform/webhooks.js";
+import { getStore } from "./stores.js";
 
 export const QUEUES = [
   "outbox",
@@ -18,6 +20,7 @@ export const QUEUES = [
   "media-migration",
   "inventory-release",
   "abandoned-cart",
+  "backups",
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 
@@ -69,8 +72,34 @@ async function analyticsJobs(deps: CoreDeps, event: OutboxEvent, name: "purchase
   }));
 }
 
-/** Fans an outbox event out to queue jobs (SPEC §13). Unknown events route nowhere. */
+/** Staff alert email (platform-alert template) to the merchant recipients. */
+async function platformAlert(deps: CoreDeps, event: OutboxEvent, title: string, message: string, path: string): Promise<RoutedJob[]> {
+  const store = await getStore(deps.db, event.storeId);
+  return (await merchantRecipients(deps, event.storeId)).map((to) => {
+    const job: EmailJob = {
+      storeId: event.storeId,
+      template: "platform-alert",
+      to,
+      data: { storeName: store.name ?? "Shopkit", title, message, actionUrl: `${deps.runtime.publicUrl}/admin${path}` },
+      idempotencyKey: `${event.id}:platform-alert:${to}`,
+    };
+    return { queue: "email" as const, name: "platform-alert", data: { ...job }, jobId: `${event.id}-alert-${to}`.replace(/[^A-Za-z0-9@._-]/g, "_") };
+  });
+}
+
+/**
+ * Fans an outbox event out to queue jobs (SPEC §13). Events with a webhook topic also get a
+ * `webhooks-out` fan-out job, which creates the per-subscription deliveries.
+ */
 export async function routeOutboxEvent(deps: CoreDeps, event: OutboxEvent): Promise<RoutedJob[]> {
+  const jobs = await routeCore(deps, event);
+  if (EVENT_TOPICS[event.type]) {
+    jobs.push({ queue: "webhooks-out", name: "fanout", data: { eventId: event.id, storeId: event.storeId, type: event.type, payload: event.payload, createdAt: new Date(event.createdAt).toISOString() }, jobId: `${event.id}-webhooks` });
+  }
+  return jobs;
+}
+
+async function routeCore(deps: CoreDeps, event: OutboxEvent): Promise<RoutedJob[]> {
   switch (event.type) {
     case "store.launched": {
       const [owner] = await deps.db
@@ -171,6 +200,19 @@ export async function routeOutboxEvent(deps: CoreDeps, event: OutboxEvent): Prom
       return [email(event, "customer_otp", String(event.payload.email), { code: event.payload.code, minutes: event.payload.minutes }, `otp:${event.id}`)];
     case "email.requested":
       return [{ queue: "email", name: "requested", data: { ...event.payload }, jobId: `${event.id}-email` }];
+    case "webhook.replay_requested":
+      return ((event.payload.deliveryIds as string[] | undefined) ?? []).map((id) => ({ queue: "webhooks-out" as const, name: "deliver", data: { deliveryId: id }, jobId: `delivery-${id}` }));
+    case "webhook.disabled":
+      return platformAlert(deps, event, "A webhook was turned off", `Deliveries to ${String(event.payload.url)} kept failing (${String(event.payload.failures)} in a row after every retry), so the webhook was disabled. Fix the receiver, re-enable it, then replay the failed deliveries.`, "/settings/api");
+    case "backup.requested":
+      return [{ queue: "backups", name: "run", data: { backupId: event.payload.backupId }, jobId: `backup-${String(event.payload.backupId)}` }];
+    case "backup.failed":
+      return platformAlert(deps, event, "A backup failed", `Backup ${String(event.payload.backupId)} failed: ${String(event.payload.error)}. Check storage settings and the worker logs.`, "/settings/backups");
+    case "translation.updated":
+      return [revalidate(event, ["store", "products", "collections", "content", "theme"])];
+    case "customer.created":
+    case "app.uninstalled":
+      return [];
     default:
       deps.logger.warn({ type: event.type, id: event.id }, "outbox event has no route");
       return [];

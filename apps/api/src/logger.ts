@@ -1,3 +1,4 @@
+import { activeTraceId } from "@shopkit/core";
 import { pino, type Logger } from "pino";
 import type { Config } from "./config.js";
 
@@ -21,7 +22,15 @@ export const REDACT_PATHS = [
 
 export function createLogger(config: Pick<Config, "LOG_LEVEL">, destination?: NodeJS.WritableStream): Logger {
   return pino(
-    { level: config.LOG_LEVEL, redact: { paths: REDACT_PATHS, censor: "[redacted]" } },
+    {
+      level: config.LOG_LEVEL,
+      redact: { paths: REDACT_PATHS, censor: "[redacted]" },
+      // Correlate log lines with traces when OpenTelemetry is on.
+      mixin() {
+        const traceId = activeTraceId();
+        return traceId ? { traceId } : {};
+      },
+    },
     destination as Parameters<typeof pino>[1],
   );
 }

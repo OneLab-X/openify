@@ -84,7 +84,7 @@ export async function Header({ settings, ctx }: SectionProps) {
               <label htmlFor="sk-search" className="sr-only">
                 Search products
               </label>
-              <input id="sk-search" name="q" type="search" placeholder="Search" className="sk-input h-11 w-40 lg:w-56" />
+              <input id="sk-search" name="q" type="search" placeholder={ctx.t ? ctx.t("header.search", "Search") : "Search"} className="sk-input h-11 w-40 lg:w-56" />
             </form>
           ) : null}
           {bool(settings.show_search) ? (
@@ -95,6 +95,7 @@ export async function Header({ settings, ctx }: SectionProps) {
               </svg>
             </a>
           ) : null}
+          {ctx.slots.market}
           {ctx.slots.account}
           {ctx.slots.cart}
         </div>

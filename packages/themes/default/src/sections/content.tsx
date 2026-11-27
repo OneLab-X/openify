@@ -130,6 +130,20 @@ export function ImageWithText({ id, settings, first }: SectionProps) {
   );
 }
 
+/** Server-rendered, sanitised HTML from an installed app (Phase 6 app storefront sections). */
+export async function AppSection({ settings, ctx }: SectionProps) {
+  const ref = str(settings.section);
+  const html = ref && ctx.data.appSection ? await ctx.data.appSection(ref, str(settings.text) ? { text: str(settings.text) } : {}) : null;
+  if (!html) return null;
+  return (
+    <section className={`${scheme(settings.color_scheme)} ${pad(settings.padding)}`}>
+      <Container>
+        <div className="sk-rte" dangerouslySetInnerHTML={{ __html: html }} />
+      </Container>
+    </section>
+  );
+}
+
 export function RichText({ id, settings }: SectionProps) {
   const center = str(settings.align) === "center";
   return (

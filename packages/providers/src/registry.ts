@@ -39,6 +39,15 @@ export class ProviderRegistry {
     return this;
   }
 
+  /** Removes a provider (an app was uninstalled). Returns whether it was registered. */
+  unregister(kind: ProviderKind, id: string): boolean {
+    return this.#defs.delete(`${kind}:${id}`);
+  }
+
+  has(kind: ProviderKind, id: string): boolean {
+    return this.#defs.has(`${kind}:${id}`);
+  }
+
   registerComingSoon(entry: ComingSoonProvider): this {
     const key = `${entry.kind}:${entry.id}`;
     if (!this.#defs.has(key)) this.#soon.set(key, entry);

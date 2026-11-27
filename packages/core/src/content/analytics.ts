@@ -7,6 +7,8 @@ import { now } from "../deps.js";
 import { dayInZone } from "../reports.js";
 import { getSetting } from "../settings.js";
 import { getStore } from "../stores.js";
+import { insertedFlag } from "../commerce/customers.js";
+import { enqueueEvent } from "../outbox.js";
 
 /**
  * Analytics (SPEC §12). First-party events from the storefront (no cookies, no IP stored; a random
@@ -118,9 +120,11 @@ export const newsletterInput = z.object({ email: z.email().max(254) });
 export async function subscribeNewsletter(deps: CoreDeps, storeId: string, input: z.input<typeof newsletterInput>) {
   const { email } = newsletterInput.parse(input);
   const at = now(deps);
-  await deps.db
+  const [row] = await deps.db
     .insert(customers)
     .values({ storeId, email: email.toLowerCase(), marketingConsent: true, marketingConsentAt: at })
-    .onConflictDoUpdate({ target: [customers.storeId, customers.email], set: { marketingConsent: true, marketingConsentAt: at } });
+    .onConflictDoUpdate({ target: [customers.storeId, customers.email], set: { marketingConsent: true, marketingConsentAt: at } })
+    .returning({ id: customers.id, inserted: insertedFlag });
+  if (row?.inserted) await enqueueEvent(deps.db, { storeId, type: "customer.created", payload: { customerId: row.id } });
   return { ok: true as const };
 }

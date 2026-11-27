@@ -32,8 +32,22 @@ services:
     environment:
       PAYMENT_SANDBOX_URL: http://payments-sandbox:4200
       PAYMENT_SANDBOX_PUBLIC_URL: ${PUBLIC_URL}/__sandbox
+      # The example third-party app (examples/apps/demo-pay) is offered in Admin → Apps.
+      SHOPKIT_APPS_DIR: /apps
+      OUTBOUND_ALLOW_PRIVATE_URLS: "true"
+      # The k6 load test (e2e/load) drives the API from one IP.
+      RATE_LIMIT_PER_IP: "100000"
+    volumes:
+      - ./examples/apps:/apps:ro
     depends_on:
       payments-sandbox: { condition: service_healthy }
+
+  worker:
+    environment:
+      SHOPKIT_APPS_DIR: /apps
+      OUTBOUND_ALLOW_PRIVATE_URLS: "true"
+    volumes:
+      - ./examples/apps:/apps:ro
 
   caddy:
     volumes:

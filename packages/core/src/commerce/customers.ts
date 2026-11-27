@@ -30,6 +30,13 @@ type CustomerRow = typeof customers.$inferSelect;
 type AddressRow = typeof customerAddresses.$inferSelect;
 
 // ── Sessions (Redis, separate cookie from staff; SPEC §10) ───────────────────
+
+/** `customers/create` webhook (outbox), only when an upsert really inserted the row. */
+export const insertedFlag = sql<boolean>`(xmax = 0)`;
+async function customerCreated(tx: Executor, storeId: string, customerId: string, inserted: boolean | undefined) {
+  if (inserted) await enqueueEvent(tx, { storeId, type: "customer.created", payload: { customerId } });
+}
+
 export const CUSTOMER_SESSION_SECONDS = 30 * 24 * 60 * 60;
 export interface CustomerSession {
   customerId: string;
@@ -111,8 +118,9 @@ export async function verifyCustomerOtp(deps: CoreDeps, storeId: string, input: 
       .insert(customers)
       .values({ storeId, email, verifiedAt: at, lastLoginAt: at })
       .onConflictDoUpdate({ target: [customers.storeId, customers.email], set: { verifiedAt: sql`coalesce(${customers.verifiedAt}, ${at})`, lastLoginAt: at } })
-      .returning();
-    return row!;
+      .returning({ id: customers.id, inserted: insertedFlag });
+    await customerCreated(tx, storeId, row!.id, row!.inserted);
+    return getCustomer(tx, storeId, row!.id);
   });
   if (customer.state === "disabled") throw new AppError("forbidden", "This account is disabled");
   return { token: await createCustomerSession(deps.redis, customer.id, storeId), customer: await customerView(deps.db, customer) };
@@ -169,9 +177,10 @@ export async function registerCustomer(deps: CoreDeps, storeId: string, input: z
       set: { passwordHash, lastLoginAt: at, firstName: sql`coalesce(${customers.firstName}, excluded.first_name)`, lastName: sql`coalesce(${customers.lastName}, excluded.last_name)` },
       setWhere: sql`${customers.passwordHash} is null`,
     })
-    .returning();
+    .returning({ id: customers.id, inserted: insertedFlag });
   if (!row) throw new AppError("conflict", "An account with this email already exists. Sign in instead.");
-  return { token: await createCustomerSession(deps.redis, row.id, storeId), customer: await customerView(deps.db, row) };
+  await customerCreated(deps.db, storeId, row.id, row.inserted);
+  return { token: await createCustomerSession(deps.redis, row.id, storeId), customer: await customerView(deps.db, await getCustomer(deps.db, storeId, row.id)) };
 }
 
 // ── Views ────────────────────────────────────────────────────────────────────
@@ -323,8 +332,9 @@ export async function ensureCustomerForOrder(
         ...(input.marketingConsent ? { marketingConsent: true, marketingConsentAt: sql`coalesce(${customers.marketingConsentAt}, excluded.marketing_consent_at)` } : {}),
       },
     })
-    .returning({ id: customers.id });
+    .returning({ id: customers.id, inserted: insertedFlag });
   const id = row!.id;
+  await customerCreated(tx, storeId, id, row!.inserted);
   if (input.address) {
     const [existing] = await tx.select({ id: customerAddresses.id }).from(customerAddresses).where(eq(customerAddresses.customerId, id)).limit(1);
     if (!existing) {
@@ -450,6 +460,7 @@ export async function saveCustomerAdmin(deps: CoreDeps, actor: Actor, storeId: s
         .returning({ id: customers.id });
       if (!row) throw new AppError("conflict", "A customer with this email already exists");
       customerId = row.id;
+      await customerCreated(tx, storeId, row.id, true);
     }
     await tx.delete(customerTags).where(eq(customerTags.customerId, customerId!));
     const unique = [...new Set(d.tags.map((t) => t.toLowerCase()))];

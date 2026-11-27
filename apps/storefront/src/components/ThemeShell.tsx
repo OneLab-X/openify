@@ -3,6 +3,7 @@ import type { TemplateName } from "@shopkit/theme-sdk";
 import type { ReactNode } from "react";
 import { themeContext } from "@/lib/theme";
 import { CartLink } from "./CartLink";
+import { MarketSwitcher } from "./MarketSwitcher";
 
 function AccountLink() {
   return (
@@ -17,7 +18,7 @@ function AccountLink() {
 
 /** Wraps a page in the theme: header group, the template's sections (with `children` as the main section), footer. */
 export async function ThemeShell({ template, children }: { template: TemplateName; children?: ReactNode }) {
-  const t = await themeContext(template, { cart: <CartLink />, account: <AccountLink /> }, children);
+  const t = await themeContext(template, { cart: <CartLink />, account: <AccountLink />, market: <MarketSwitcher /> }, children);
   if (!t) return <main id="main">{children}</main>;
   return <ThemePage ctx={t.ctx} layout={t.theme.layout} template={t.theme.template} />;
 }

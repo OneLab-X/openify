@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { notFoundOrRedirect } from "@/lib/not-found";
 import { connection } from "next/server";
 import { ProductGrid } from "@/components/ProductGrid";
-import { currencyDigits, getCollection, getFacets, getStore, listCollectionProducts, many, one, type ListQuery } from "@/lib";
+import { currencyDigits, getFacets, getStore, many, one, type ListQuery } from "@/lib";
+import { getCollection, listCollectionProducts } from "@/lib/market";
 
 type Search = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ handle: string }>; searchParams: Promise<Search> };

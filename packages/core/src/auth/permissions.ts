@@ -27,6 +27,10 @@ export const PERMISSIONS = [
   "settings:tax",
   "settings:security",
   "settings:staff",
+  "settings:api",
+  "settings:apps",
+  "settings:backups",
+  "settings:imports",
   "audit:read",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -37,7 +41,7 @@ export const SYSTEM_ROLES: Record<SystemRole, { name: string; permissions: reado
   owner: { name: "Owner", permissions: ["*"] },
   admin: {
     name: "Admin",
-    permissions: PERMISSIONS.filter((p) => p !== "settings:staff" && p !== "settings:payments" && p !== "settings:security"),
+    permissions: PERMISSIONS.filter((p) => !["settings:staff", "settings:payments", "settings:security", "settings:apps", "settings:backups"].includes(p)),
   },
   staff: {
     name: "Staff",
@@ -76,4 +80,15 @@ export const PERMISSION_GROUPS: { label: string; permissions: Permission[] }[] =
     label: "Settings",
     permissions: ["settings:read", "settings:general", "settings:storage", "settings:payments", "settings:email", "settings:analytics", "settings:shipping", "settings:tax", "settings:staff", "settings:security", "audit:read"],
   },
+  {
+    label: "Platform",
+    permissions: ["settings:api", "settings:apps", "settings:backups", "settings:imports"],
+  },
 ];
+
+/**
+ * Scopes an API key may hold: any permission except those that mint credentials or change who
+ * can act (keys can't create keys, install apps, manage staff or security settings).
+ */
+export const API_KEY_SCOPES = PERMISSIONS.filter((p) => !["settings:api", "settings:apps", "settings:staff", "settings:security"].includes(p));
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];

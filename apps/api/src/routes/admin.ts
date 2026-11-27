@@ -62,6 +62,8 @@ const SETTING_PERMISSION: Record<keyof typeof SETTINGS, Permission> = {
   "checkout.config": "settings:general",
   "notifications.config": "settings:email",
   "notifications.templates": "settings:email",
+  "markets.config": "settings:general",
+  "backups.config": "settings:backups",
 };
 
 export const adminRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app, { deps }) => {
@@ -192,6 +194,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app,
         checkout: await getSetting(deps.db, id, "checkout.config"),
         notifications: await getSetting(deps.db, id, "notifications.config"),
         security: await getSetting(deps.db, id, "security.config"),
+        markets: await getSetting(deps.db, id, "markets.config"),
       };
     },
   );
@@ -227,7 +230,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{ deps: AppDeps }> = async (app,
       }
       await deps.db.transaction(async (tx) => {
         await setSetting(tx, storeId, key, value as never);
-        if (key === "analytics.consentBanner") await enqueueEvent(tx, { storeId, type: "store.updated" });
+        if (key === "analytics.consentBanner" || key === "markets.config") await enqueueEvent(tx, { storeId, type: "store.updated" });
         await writeAudit(tx, actorOf(req), { storeId, action: "settings.updated", resourceType: "setting", resourceId: key });
       });
       return { ok: true as const };

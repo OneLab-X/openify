@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bytea, createdAt, pk, updatedAt } from "./columns.js";
 import { stores } from "./stores.js";
+import type { StoredSecret } from "./staff.js";
 
 export const providerKind = pgEnum("provider_kind", ["payment", "storage", "email", "analytics", "shipping"]);
 export const providerMode = pgEnum("provider_mode", ["test", "live"]);
@@ -120,7 +121,7 @@ export const jobsLog = pgTable(
     storeId: uuid()
       .notNull()
       .references(() => stores.id, { onDelete: "cascade" }),
-    type: text().$type<"product_import" | "product_export" | "media_migration">().notNull(),
+    type: text().$type<"product_import" | "product_export" | "media_migration" | "shopify_import" | "woocommerce_import">().notNull(),
     status: jobStatus().notNull().default("queued"),
     input: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     processed: integer().notNull().default(0),
@@ -142,3 +143,157 @@ export interface JobError {
   ref?: string;
   message: string;
 }
+
+/** Outgoing webhooks (SPEC §10, §13): one subscription per URL, signed with its own HMAC secret. */
+export const webhookSubscriptions = pgTable(
+  "webhook_subscriptions",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    url: text().notNull(),
+    topics: text().array().notNull(),
+    /** Envelope-encrypted signing secret (StoredSecret JSON). */
+    secret: jsonb().$type<StoredSecret>().notNull(),
+    description: text(),
+    enabled: boolean().notNull().default(true),
+    disabledAt: timestamp({ withTimezone: true }),
+    disabledReason: text(),
+    /** Deliveries that exhausted their retries in a row; reset on any success. */
+    consecutiveFailures: integer().notNull().default(0),
+    /** Set when an installed app owns this subscription (removed on uninstall). */
+    appInstallationId: uuid(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("webhook_subscriptions_store_idx").on(t.storeId)],
+);
+
+export const webhookDeliveryStatus = pgEnum("webhook_delivery_status", ["pending", "success", "failed"]);
+
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    subscriptionId: uuid()
+      .notNull()
+      .references(() => webhookSubscriptions.id, { onDelete: "cascade" }),
+    /** Outbox event that produced it: receivers dedupe on this (X-Shopkit-Event-Id). */
+    eventId: uuid().notNull(),
+    topic: text().notNull(),
+    payload: jsonb().$type<Record<string, unknown>>().notNull(),
+    status: webhookDeliveryStatus().notNull().default("pending"),
+    attempts: integer().notNull().default(0),
+    responseStatus: integer(),
+    responseBody: text(),
+    error: text(),
+    durationMs: integer(),
+    lastAttemptAt: timestamp({ withTimezone: true }),
+    deliveredAt: timestamp({ withTimezone: true }),
+    /** Manual replays are new rows pointing at the original. */
+    replayOf: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("webhook_deliveries_event_uq").on(t.subscriptionId, t.eventId).where(sql`${t.replayOf} is null`),
+    index("webhook_deliveries_store_idx").on(t.storeId, t.createdAt.desc()),
+    index("webhook_deliveries_sub_idx").on(t.subscriptionId, t.createdAt.desc()),
+  ],
+);
+
+export const appInstallStatus = pgEnum("app_install_status", ["installed", "uninstalled"]);
+
+/**
+ * App packages seen on disk (SPEC §8 `apps`): one row per app id, refreshed at boot from the apps
+ * directory so the admin can list what is available to install.
+ */
+export const apps = pgTable("apps", {
+  id: pk(),
+  key: text().notNull().unique(),
+  name: text().notNull(),
+  version: text().notNull(),
+  manifest: jsonb().$type<Record<string, unknown>>().notNull(),
+  /** Admin pages / sections / providers the module declares (for listing without loading code). */
+  capabilities: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+  source: text().notNull(),
+  available: boolean().notNull().default(true),
+  discoveredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: updatedAt(),
+});
+
+/** An app installed in a store with the permissions the owner approved. */
+export const appInstallations = pgTable(
+  "app_installations",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    appKey: text().notNull(),
+    version: text().notNull(),
+    status: appInstallStatus().notNull().default("installed"),
+    grantedPermissions: text().array().notNull(),
+    /** Admin API key the app's server code calls the API with (scopes = granted API permissions). */
+    apiKeyId: uuid(),
+    apiKey: jsonb().$type<StoredSecret>(),
+    /** App secret: signs admin-page session tokens and webhook payloads for this installation. */
+    secret: jsonb().$type<StoredSecret>().notNull(),
+    installedBy: uuid(),
+    installedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    uninstalledAt: timestamp({ withTimezone: true }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("app_installations_store_app_uq").on(t.storeId, t.appKey)],
+);
+
+/**
+ * External id → Shopkit id for importers (Shopify, WooCommerce, PLS migration). Re-running an
+ * import finds what it created last time and updates or skips it instead of duplicating.
+ */
+export const importRefs = pgTable(
+  "import_refs",
+  {
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    source: text().notNull(),
+    kind: text().notNull(),
+    externalId: text().notNull(),
+    internalId: uuid().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("import_refs_uq").on(t.storeId, t.source, t.kind, t.externalId)],
+);
+
+export const backupStatus = pgEnum("backup_status", ["running", "completed", "failed"]);
+
+/**
+ * Backups (SPEC §14): a pg_dump (custom format, compressed) plus a media manifest, written to the
+ * active storage provider under `backups/<id>/`. Local-disk media is copied into the backup too.
+ */
+export const backups = pgTable(
+  "backups",
+  {
+    id: pk(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    trigger: text().$type<"scheduled" | "manual">().notNull(),
+    status: backupStatus().notNull().default("running"),
+    storageProvider: text().notNull(),
+    prefix: text().notNull(),
+    dbBytes: bigint({ mode: "number" }),
+    mediaCount: integer(),
+    mediaCopied: integer(),
+    fingerprint: text(),
+    error: text(),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("backups_store_idx").on(t.storeId, t.createdAt.desc())],
+);
