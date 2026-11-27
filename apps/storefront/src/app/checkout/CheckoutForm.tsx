@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { formatMoney } from "@/lib";
+import { currencyDigits, formatMoney } from "@/lib";
+import { track } from "@/lib/track";
 import { sf, type Checkout, type MailingAddress, type PaymentSession, type VerifyResult } from "@/lib/shop-client";
 import { mountStripe, openCashfree, openRazorpay } from "./widgets";
 
@@ -59,6 +60,10 @@ export function CheckoutForm({ checkoutId, shopName, locale, initialError }: { c
         const v = await sf<Checkout>("GET", `/checkouts/${cid}`);
         if (!alive) return;
         absorb(v);
+        if (v.status !== "completed") {
+          const d = 10 ** currencyDigits(v.currency);
+          track("begin_checkout", { currency: v.currency, value: v.total / d, items: v.lines.map((l) => ({ id: l.productId, name: l.title, price: l.unitPrice / d, quantity: l.quantity })) });
+        }
         setEmail(v.email ?? "");
         setPhone(v.phone ?? "");
         setConsent(v.marketingConsent);
@@ -73,17 +78,25 @@ export function CheckoutForm({ checkoutId, shopName, locale, initialError }: { c
     // Load once; later changes go through save().
   }, []);
 
-  async function save(patch: Record<string, unknown>) {
-    if (!id) return null;
-    setError(null);
-    try {
-      const v = await sf<Checkout>("PATCH", `/checkouts/${id}`, patch);
-      absorb(v);
-      return v;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save");
-      return null;
-    }
+  // Saves run one after another so a slow earlier response never overwrites a newer one
+  // (e.g. the address blur and an applied gift card in quick succession).
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  function save(patch: Record<string, unknown>): Promise<Checkout | null> {
+    const run = async () => {
+      if (!id) return null;
+      setError(null);
+      try {
+        const v = await sf<Checkout>("PATCH", `/checkouts/${id}`, patch);
+        absorb(v);
+        return v;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not save");
+        return null;
+      }
+    };
+    const next = queue.current.then(run, run);
+    queue.current = next;
+    return next;
   }
 
   const contactPatch = () => ({ email: email.trim() || null, phone: phone.trim() || null, marketingConsent: consent });
